@@ -270,11 +270,16 @@ function fpLabel(t, alle) {
 function fahrplanBlock(b) {
   const tabellen = (daten.fahrplaene || []).filter((t) => t.betriebsstelle === b.id);
   if (!tabellen.length) return leer('Für ' + b.kuerzel + ' ist noch kein Übungsfahrplan eingetragen.', true);
+  const ansicht = BF_SEITEN[b.id] ? (fpAnsicht[b.id] || 'tabelle') : 'tabelle';
+  const umschalter = BF_SEITEN[b.id] ? h('div', { class: 'fp-wahl fp-ansicht', role: 'group', 'aria-label': 'Ansicht wählen' },
+    [['tabelle', 'Tabelle'], ['bild', 'Bildfahrplan']].map(([k, text]) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(ansicht === k), onclick: () => { fpAnsicht[b.id] = k; render(); } }, text))) : null;
+  if (ansicht === 'bild') return h('div', { class: 'fp' }, umschalter, bildBlock(b, tabellen));
   const t = tabellen.find((x) => x.id === fpAuswahl[b.id]) || tabellen[0];
   const durch = t.zeilen.some((z) => z.durch);
   const zeit = (v) => (v ? h('span', { class: /^(durch|\()/.test(v) ? 'fp-zeit fp-neben' : 'fp-zeit' }, v) : h('span', { class: 'fp-leer' }, '–'));
   const spalten = ['Zug', 'Tage'].concat(durch ? ['Durchfahrt'] : ['An', 'Ab', 'Gleis'], ['Von', 'Nach', 'Bemerkung']);
   return h('div', { class: 'fp' },
+    umschalter,
     h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Fahrplan von ' + b.name + ' wählen' }, tabellen.map((x) =>
       h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(x === t), onclick: () => { fpAuswahl[b.id] = x.id; render(); } }, fpLabel(x, tabellen)))),
     h('div', { class: 'tab-wrap' }, h('table', { class: 'fp-tab' },
@@ -285,6 +290,149 @@ function fahrplanBlock(b) {
         durch ? h('td', {}, zeit(z.durch)) : [h('td', {}, zeit(z.an)), h('td', {}, zeit(z.ab)), h('td', {}, z.gleis ? h('span', { class: 'fp-gleis' }, z.gleis) : h('span', { class: 'fp-leer' }, '–'))],
         h('td', {}, z.von), h('td', {}, z.nach), h('td', { class: 'fp-bem' }, z.bem)))))),
     h('p', { class: 'leise klein' }, t.zeilen.length + ' Züge. Quelle: Fahrplan für Zugmeldestelle, Datei „' + (t.datei || '') + '“. ' + (daten.fahrplan.hinweis || '')));
+}
+
+/* ---------- Bildfahrplan: Betriebsstelle mit ihren Nachbarn ---------- */
+/* Die Linien entstehen aus den Tabellen: gleiche Zugnummer an zwei benachbarten Betriebsstellen, Fahrzeit 1 bis 40 Minuten. */
+const fpAnsicht = {};   // je Betriebsstelle: 'tabelle' oder 'bild'
+const bfWahl = {};      // je Betriebsstelle: { quelle, tabelle, fenster }
+const BF_NAME = { 'Hörsel': 'hoersel', 'Adorf': 'adorf', 'Tessin': 'tessin', 'Schönhausen': 'schoenhausen', 'Langmoor': 'langmoor', 'Neben': 'neben', 'Mühlbach': 'muehlbach', 'Carolafels': 'carolafels' };
+const BF_KANTEN = [['adorf', 'hoersel'], ['hoersel', 'langmoor'], ['langmoor', 'schoenhausen'], ['schoenhausen', 'tessin'], ['tessin', 'adorf'], ['adorf', 'carolafels'], ['carolafels', 'neben'], ['neben', 'muehlbach'], ['muehlbach', 'tessin']];
+/* je Betriebsstelle: [Nachbarn links (nah zuerst), Nachbarn rechts (nah zuerst)] */
+const BF_SEITEN = {
+  adorf: [['hoersel', 'carolafels'], ['tessin']], hoersel: [['adorf'], ['langmoor']], langmoor: [['hoersel'], ['schoenhausen']],
+  schoenhausen: [['langmoor'], ['tessin']], tessin: [['schoenhausen'], ['adorf', 'muehlbach']], carolafels: [['adorf'], ['neben']],
+  neben: [['carolafels'], ['muehlbach']], muehlbach: [['neben'], ['tessin']],
+};
+const bfNachbarn = (x) => BF_KANTEN.filter((k) => k.includes(x)).map((k) => (k[0] === x ? k[1] : k[0]));
+function bfNah(id, ort) { // erster Schritt von id in Richtung ort
+  if (!ort || ort === id) return null;
+  const erste = {}; const q = [];
+  for (const n of bfNachbarn(id)) { erste[n] = n; q.push(n); }
+  while (q.length) { const x = q.shift(); if (x === ort) return erste[x]; for (const n of bfNachbarn(x)) if (!(n in erste) && n !== id) { erste[n] = erste[x]; q.push(n); } }
+  return null;
+}
+const bfOrte = (s) => String(s || '').split(' - ').map((x) => BF_NAME[x.replace(/[()]/g, '').trim()]).filter(Boolean);
+const tmin = (s) => { const m = /^(?:\+\s*)?(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
+const tminK = (s) => { const m = /^\((\d{1,2}):(\d{2})\)$/.exec(String(s || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const bfArt = (zug) => (/^ICE/.test(zug) ? 'ice' : /^(RB|RE|DRB|DRE|DER)/.test(zug) ? 'nv' : 'gz');
+function bfRow(z, id) {
+  const v = bfOrte(z.von); const n = bfOrte(z.nach);
+  return { z, nr: z.nr, von: bfNah(id, v[v.length - 1]), nach: bfNah(id, n[0]), an: tmin(z.an), ab: tmin(z.ab), abK: tminK(z.ab), durchAn: z.an === 'durch', du: tmin(z.durch) };
+}
+const bfAb = (x) => (x.du != null ? x.du : x.ab);
+const bfAn = (x) => (x.du != null ? x.du : x.an != null ? x.an : x.durchAn ? x.ab : null);
+function bfEreignisse(r) { // Zeitpunkte, an denen der Zug die gewählte Betriebsstelle berührt
+  if (r.du != null) return [{ t: r.du, ein: true, aus: true }];
+  if (r.durchAn && r.ab != null) return [{ t: r.ab, ein: true, aus: true }];
+  if (r.an != null && r.ab != null) return [{ t: r.an, ein: true, aus: false, bis: r.ab }, { t: r.ab, ein: false, aus: true }];
+  if (r.an != null) return [{ t: r.an, ein: true, aus: false, bis: r.abK }];
+  if (r.ab != null) return [{ t: r.ab, ein: false, aus: true }];
+  return [];
+}
+function bfZeilen(id, quelle, fenster, tab) {
+  const tt = tab ? [tab] : (daten.fahrplaene || []).filter((t) => t.betriebsstelle === id && (quelle === 'mittellast' ? t.fenster === fenster : !/Mittellast/.test(t.fenster) && (t.fenster === fenster || t.fenster === 'ganztägig')));
+  return tt.flatMap((t) => t.zeilen.map((z) => bfRow(z, id)));
+}
+const svg = (tag, attrs, ...kinder) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v);
+  for (const k of kinder.flat()) if (k !== null && k !== undefined && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return el;
+};
+function bildBlock(b, tabellen) {
+  const w = bfWahl[b.id] || (bfWahl[b.id] = {});
+  const hatM = tabellen.some((t) => /Mittellast/.test(t.fenster));
+  const quelle = w.quelle === 'mittellast' && hatM ? 'mittellast' : 'uebung';
+  const liste = tabellen.filter((t) => (quelle === 'mittellast' ? /Mittellast/.test(t.fenster) : !/Mittellast/.test(t.fenster)));
+  const knopf = (text, an, fn) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(an), onclick: fn }, text);
+  const wahl = [];
+  if (hatM) wahl.push(h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Quelle' }, [['uebung', 'Übungsfahrplan'], ['mittellast', 'Mittellast 2012']].map(([k, text]) => knopf(text, quelle === k, () => { w.quelle = k; w.tabelle = null; render(); }))));
+  if (!liste.length) return h('div', {}, wahl, leer('Für diese Quelle gibt es hier keinen Fahrplan.', true));
+  const t = liste.find((x) => x.id === w.tabelle) || liste[0];
+  let fenster = t.fenster;
+  if (liste.length > 1) wahl.push(h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Zeitfenster' }, liste.map((x) => knopf(fpLabel(x, liste), x === t, () => { w.tabelle = x.id; render(); }))));
+  if (fenster === 'ganztägig') {
+    const opts = [];
+    for (const n of BF_SEITEN[b.id].flat()) for (const x of daten.fahrplaene || []) if (x.betriebsstelle === n && x.fenster !== 'ganztägig' && !/Mittellast/.test(x.fenster) && !opts.includes(x.fenster)) opts.push(x.fenster);
+    fenster = opts.includes(w.fenster) ? w.fenster : opts[0] || '09–11 Uhr';
+    wahl.push(h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Ausschnitt' }, opts.map((o) => knopf(o, o === fenster, () => { w.fenster = o; render(); }))));
+  }
+  const info = h('p', { class: 'bf-info leise' }, 'Zug antippen für Einzelheiten.');
+  const grafik = bildfahrplan(b, t, quelle, fenster, info);
+  const wrap = h('div', { class: 'bf-wrap' }, grafik.svg);
+  setTimeout(() => { wrap.scrollLeft = Math.max(0, grafik.mitteX - wrap.clientWidth / 2); }, 0);
+  return h('div', { class: 'bf' }, wahl, wrap, info,
+    h('div', { class: 'bf-legende' },
+      h('span', { class: 'bf-ice' }, h('i', {}), 'ICE'), h('span', { class: 'bf-nv' }, h('i', {}), 'Nahverkehr'), h('span', { class: 'bf-gz' }, h('i', {}), 'Güter, Lok- und Dienstfahrten'),
+      h('span', { class: 'bf-teil' }, h('i', {}), 'nicht täglich'), h('span', { class: 'bf-offen' }, h('i', {}), 'Nachbar ohne Fahrplan oder Zug dort nicht gefunden')),
+    h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten verbunden, ' + grafik.offen + ' ohne Gegenstelle. Alle Verkehrstage des Fensters liegen übereinander. Die Linien entstehen aus den Tabellen (gleiche Zugnummer an der Nachbarstelle, 1 bis 40 Minuten Fahrzeit), nicht aus einem eigenen Bildfahrplan. '
+      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012, nur Adorf, Hörsel und Langmoor liegen als Tabelle vor.' : '')));
+}
+function bildfahrplan(b, t, quelle, fenster, info) {
+  const id = b.id; const [links, rechts] = BF_SEITEN[id];
+  const spalten = links.slice().reverse().concat([id], rechts); const mitte = spalten.indexOf(id);
+  const fm = /^(\d{1,2})–(\d{1,2})/.exec(fenster) || [0, 9, 11];
+  const tA = +fm[1] * 60 - 6; const tE = +fm[2] * 60 + 6;
+  const SP = 150; const X0 = 62; const KOPF = 46; const PPM = 6.5;
+  const breite = X0 + spalten.length * SP + 8; const hoehe = KOPF + (tE - tA) * PPM + 10;
+  const cx = (i) => X0 + SP * (i + 0.5); const y = (m) => KOPF + (m - tA) * PPM;
+  const sp = {}; spalten.forEach((s, i) => { sp[s] = i; });
+  const nz = {}; for (const s of spalten) if (s !== id) nz[s] = bfZeilen(s, quelle, fenster);
+  const mz = bfZeilen(id, quelle, fenster, t);
+  const segs = []; const offen = []; const balken = []; const gesehen = new Set();
+  for (const r of mz) {
+    for (const ev of bfEreignisse(r)) {
+      if (ev.t < tA || ev.t > tE) continue;
+      if (ev.bis != null && ev.bis >= ev.t) balken.push({ r, ev });
+      if (ev.ein && r.von && r.von in sp) {
+        const k = (nz[r.von] || []).filter((x) => x.nr === r.nr && x.nach === id).map((x) => ({ x, m: bfAb(x) })).filter((q) => q.m != null && ev.t - q.m > 0 && ev.t - q.m <= 40).sort((a, c) => c.m - a.m)[0];
+        const key = 'e' + r.nr + r.von + ev.t + r.z.tage + r.z.gleis;
+        if (!gesehen.has(key)) { gesehen.add(key); if (k) segs.push({ r, von: r.von, t1: k.m, nach: id, t2: ev.t }); else offen.push({ r, ort: r.von, t: ev.t }); }
+      }
+      if (ev.aus && r.nach && r.nach in sp) {
+        const k = (nz[r.nach] || []).filter((x) => x.nr === r.nr && x.von === id).map((x) => ({ x, m: bfAn(x) })).filter((q) => q.m != null && q.m - ev.t > 0 && q.m - ev.t <= 40).sort((a, c) => a.m - c.m)[0];
+        const key = 'a' + r.nr + r.nach + ev.t + r.z.tage + r.z.gleis;
+        if (!gesehen.has(key)) { gesehen.add(key); if (k) segs.push({ r, von: id, t1: ev.t, nach: r.nach, t2: k.m }); else offen.push({ r, ort: r.nach, t: ev.t }); }
+      }
+    }
+  }
+  const el = svg('svg', { viewBox: '0 0 ' + breite + ' ' + hoehe, width: breite, height: hoehe, class: 'bf-svg', role: 'img', 'aria-label': 'Bildfahrplan ' + b.name + ' mit Nachbarbahnhöfen, ' + fenster });
+  // Zeitraster
+  for (let m = Math.ceil(tA / 10) * 10; m <= tE; m += 10) {
+    const voll = m % 60 === 0;
+    el.append(svg('line', { x1: X0 - 4, x2: breite, y1: y(m), y2: y(m), class: voll ? 'bf-std' : 'bf-raster' }), svg('text', { x: X0 - 8, y: y(m) + 3.5, class: voll ? 'bf-zeit bf-zeit-std' : 'bf-zeit', 'text-anchor': 'end' }, hhmm(m)));
+  }
+  // Spalten
+  spalten.forEach((s, i) => {
+    const name = bstById(s) ? bstById(s).name.replace(/^\S+\s+/, '') : s;
+    if (s === id) el.append(svg('rect', { x: cx(i) - 14, y: KOPF, width: 28, height: hoehe - KOPF - 4, class: 'bf-mitte' }), svg('rect', { x: cx(i) - SP / 2 + 6, y: 6, width: SP - 12, height: 28, class: 'bf-kopf-mitte' }));
+    el.append(svg('line', { x1: cx(i), x2: cx(i), y1: KOPF - 6, y2: hoehe - 4, class: 'bf-spalte' }), svg('text', { x: cx(i), y: 25, 'text-anchor': 'middle', class: s === id ? 'bf-kopf bf-kopf-an' : 'bf-kopf' }, name));
+  });
+  // Aufenthalte an der gewählten Betriebsstelle
+  for (const { r, ev } of balken) el.append(svg('line', { x1: cx(mitte), x2: cx(mitte), y1: y(ev.t), y2: y(ev.bis), class: 'bf-halt bf-' + bfArt(r.z.zug) }));
+  const sagt = (r) => [r.z.zug + ' ' + r.z.nr, r.z.tage || '', r.z.an ? 'an ' + r.z.an : '', r.z.ab ? 'ab ' + r.z.ab : '', r.z.durch ? 'Durchfahrt ' + r.z.durch : '', r.z.gleis ? 'Gleis ' + r.z.gleis : '', (r.z.von || '') + ' → ' + (r.z.nach || ''), r.z.bem || ''].filter(Boolean).join(' · ');
+  const klasse = (r, extra) => 'bf-z bf-' + bfArt(r.z.zug) + (r.z.tage && !/^(tgl|W)$/.test(r.z.tage) ? ' bf-teil' : '') + (extra ? ' ' + extra : '');
+  const zeichne = (g, x1, y1, x2, y2, r, text) => {
+    let w2 = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI; if (w2 > 90) w2 -= 180; if (w2 < -90) w2 += 180;
+    const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2;
+    g.append(svg('line', { x1, y1, x2, y2, class: 'bf-l' }), svg('line', { x1, y1, x2, y2, class: 'bf-treffer' }), svg('text', { x: mx, y: my - 3, class: 'bf-t', 'text-anchor': 'middle', transform: 'rotate(' + w2.toFixed(1) + ' ' + mx + ' ' + my + ')' }, text));
+    g.append(svg('title', {}, sagt(r)));
+    g.addEventListener('click', () => { info.textContent = sagt(r); info.classList.remove('leise'); });
+  };
+  for (const s of segs) {
+    const g = svg('g', { class: klasse(s.r), tabindex: 0 });
+    zeichne(g, cx(sp[s.von]), y(s.t1), cx(sp[s.nach]), y(s.t2), s.r, s.r.z.zug + ' ' + s.r.z.nr);
+    const gl = s.r.z.gleis; if (gl) { const links2 = sp[s.von === id ? s.nach : s.von] < mitte; g.append(svg('text', { x: cx(mitte) + (links2 ? 17 : -17), y: y(s.von === id ? s.t1 : s.t2) + 3, class: 'bf-gl', 'text-anchor': links2 ? 'start' : 'end' }, 'Gl. ' + gl)); }
+    el.append(g);
+  }
+  for (const o of offen) {
+    const dir = sp[o.ort] < mitte ? -1 : 1; const g = svg('g', { class: klasse(o.r, 'bf-offen'), tabindex: 0 });
+    zeichne(g, cx(mitte), y(o.t), cx(mitte) + dir * SP * 0.42, y(o.t), o.r, o.r.z.zug + ' ' + o.r.z.nr);
+    el.append(g);
+  }
+  return { svg: el, verbunden: segs.length, offen: offen.length, mitteX: cx(mitte) };
 }
 
 /* ---------- Reiter 3: Störsuche ---------- */
