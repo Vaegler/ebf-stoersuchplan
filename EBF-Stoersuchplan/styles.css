@@ -251,6 +251,7 @@ select:focus, input:focus, textarea:focus { border-color: var(--tafel); }
 .bf-kopf { font: 600 14px var(--din); fill: var(--tinte); }
 .bf-kopf-an { fill: var(--gleis); }
 .bf-gl { font: 700 9.5px var(--din); fill: var(--grau); }
+.bf-min { font: 500 9px var(--din); fill: var(--z); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--blatt); stroke-width: 2.5px; stroke-linejoin: round; pointer-events: none; }
 .bf-z { cursor: pointer; --z: var(--tafel); }
 .bf-z.bf-ice { --z: var(--besetzt); } .bf-z.bf-nv { --z: #1d5f93; } .bf-z.bf-gz { --z: #b8650f; }
 .bf-l { stroke: var(--z); stroke-width: 2.2; fill: none; stroke-linecap: round; }

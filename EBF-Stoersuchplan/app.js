@@ -351,6 +351,14 @@ const svg = (tag, attrs, ...kinder) => {
 };
 const bfSagt = (r) => [r.z.zug + ' ' + r.z.nr, r.z.tage || '', r.z.an ? 'an ' + r.z.an : '', r.z.ab ? 'ab ' + r.z.ab : '', r.z.durch ? 'Durchfahrt ' + r.z.durch : '', r.z.gleis ? 'Gleis ' + r.z.gleis : '', (r.z.von || '') + ' → ' + (r.z.nach || ''), r.z.bem || ''].filter(Boolean).join(' · ');
 const bfKlasse = (r, extra) => 'bf-z bf-' + bfArt(r.z.zug) + (r.z.tage && !/^(tgl|W)$/.test(r.z.tage) ? ' bf-teil' : '') + (extra ? ' ' + extra : '');
+/* Wie im Fachbuch: an den Enden der Zeit-Weg-Linie stehen nur die Minuten, auf der Seite, von der die Linie nicht kommt */
+function bfMinuten(g, x1, t1, x2, t2, y) {
+  const m = (t) => String(((t % 60) + 60) % 60).padStart(2, '0');
+  const rechts = x2 > x1;
+  g.append(
+    svg('text', { x: x1 + (rechts ? -5 : 5), y: y(t1) + 3, class: 'bf-min', 'text-anchor': rechts ? 'end' : 'start' }, m(t1)),
+    svg('text', { x: x2 + (rechts ? 5 : -5), y: y(t2) + 3, class: 'bf-min', 'text-anchor': rechts ? 'start' : 'end' }, m(t2)));
+}
 function bfZeichne(g, x1, y1, x2, y2, r, text, info) {
   let w2 = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI; if (w2 > 90) w2 -= 180; if (w2 < -90) w2 += 180;
   const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2;
@@ -385,7 +393,7 @@ function bildBlock(b, tabellen) {
     h('div', { class: 'bf-legende' },
       h('span', { class: 'bf-ice' }, h('i', {}), 'ICE'), h('span', { class: 'bf-nv' }, h('i', {}), 'Nahverkehr'), h('span', { class: 'bf-gz' }, h('i', {}), 'Güter, Lok- und Dienstfahrten'),
       h('span', { class: 'bf-teil' }, h('i', {}), 'nicht täglich'), h('span', { class: 'bf-offen' }, h('i', {}), 'Nachbar ohne Fahrplan oder Zug dort nicht gefunden')),
-    h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten verbunden, ' + grafik.offen + ' ohne Gegenstelle. Alle Verkehrstage des Fensters liegen übereinander. Die Linien entstehen aus den Tabellen (gleiche Zugnummer an der Nachbarstelle, 1 bis 40 Minuten Fahrzeit), nicht aus einem eigenen Bildfahrplan. '
+    h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten verbunden, ' + grafik.offen + ' ohne Gegenstelle. Alle Verkehrstage des Fensters liegen übereinander. Die Linien entstehen aus den Tabellen (gleiche Zugnummer an der Nachbarstelle, 1 bis 40 Minuten Fahrzeit), nicht aus einem eigenen Bildfahrplan. Fachlich heißt die Darstellung Bildliche Übersicht aus Zeit-Weg-Linien. An den Linienenden stehen die Minuten. '
       + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012, nur Adorf, Hörsel und Langmoor liegen als Tabelle vor.' : '')));
 }
 function bildfahrplan(b, t, quelle, fenster, info) {
@@ -435,6 +443,7 @@ function bildfahrplan(b, t, quelle, fenster, info) {
   for (const s of segs) {
     const g = svg('g', { class: klasse(s.r), tabindex: 0 });
     zeichne(g, cx(sp[s.von]), y(s.t1), cx(sp[s.nach]), y(s.t2), s.r, s.r.z.zug + ' ' + s.r.z.nr);
+    bfMinuten(g, cx(sp[s.von]), s.t1, cx(sp[s.nach]), s.t2, y);
     const gl = s.r.z.gleis; if (gl) { const links2 = sp[s.von === id ? s.nach : s.von] < mitte; g.append(svg('text', { x: cx(mitte) + (links2 ? 17 : -17), y: y(s.von === id ? s.t1 : s.t2) + 3, class: 'bf-gl', 'text-anchor': links2 ? 'start' : 'end' }, 'Gl. ' + gl)); }
     el.append(g);
   }
@@ -504,6 +513,7 @@ function bildfahrplanGesamt(ring, quelle, fenster, info) {
   for (const s of segs) {
     const g = svg('g', { class: bfKlasse(s.r), tabindex: 0 });
     bfZeichne(g, cx(s.c1), y(s.t1), cx(s.c2), y(s.t2), s.r, s.r.z.zug + ' ' + s.r.z.nr, info);
+    bfMinuten(g, cx(s.c1), s.t1, cx(s.c2), s.t2, y);
     el.append(g);
   }
   for (const s of stubs) {
@@ -538,7 +548,7 @@ function seiteGesamt() {
     h('div', { class: 'bf-legende' },
       h('span', { class: 'bf-ice' }, h('i', {}), 'ICE'), h('span', { class: 'bf-nv' }, h('i', {}), 'Nahverkehr'), h('span', { class: 'bf-gz' }, h('i', {}), 'Güter, Lok- und Dienstfahrten'),
       h('span', { class: 'bf-teil' }, h('i', {}), 'nicht täglich'), h('span', { class: 'bf-offen' }, h('i', {}), 'Nachbar ohne Fahrplan oder Zug dort nicht gefunden')),
-    grafik ? h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten zwischen zwei Betriebsstellen verbunden, ' + grafik.offen + ' ohne Gegenstelle. Der Ring ist aufgeschnitten, Adorf steht links und rechts. Alle Verkehrstage des Fensters liegen übereinander. Die Linien entstehen aus den Tabellen der Betriebsstellen (gleiche Zugnummer, 1 bis 40 Minuten Fahrzeit). Die Abstände der Spalten sind gleich und nicht maßstäblich. '
+    grafik ? h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten zwischen zwei Betriebsstellen verbunden, ' + grafik.offen + ' ohne Gegenstelle. Der Ring ist aufgeschnitten, Adorf steht links und rechts. Alle Verkehrstage des Fensters liegen übereinander. Die Linien entstehen aus den Tabellen der Betriebsstellen (gleiche Zugnummer, 1 bis 40 Minuten Fahrzeit). Fachlich heißt die Darstellung Bildliche Übersicht aus Zeit-Weg-Linien, an den Linienenden stehen die Minuten. Die Abstände der Spalten sind gleich und nicht maßstäblich. '
       + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: nur Adorf, Hörsel und Langmoor liegen als Tabelle vor, deshalb sind die übrigen Abschnitte leer.' : '')) : null);
 }
 
