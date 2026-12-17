@@ -63,26 +63,26 @@
       "id": "bk-gruen", "name": "Blockstelle Grün", "kuerzel": "Bk Grün", "ril100": "QGRN", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Streckenblockung für den Einrichtungsbetrieb (Blockendstelle).",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/bk-gruen.png"
     },
     {
       "id": "hoersel", "name": "Bahnhof Hörsel", "kuerzel": "Bf Hörsel", "ril100": "QHOE", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Gleisbildstellwerk GS II DR mit Zugtasten" }],
       "streckenblock": "Richtung Langmoor: einfeldriger halbautomatischer Relaisblock RB II 60. Richtung Adorf: automatischer Streckenblock, ein Gleis mit Gleiswechselbetrieb.",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/hoersel.png"
     },
     {
       "id": "carolafels", "name": "Bahnhof Carolafels", "kuerzel": "Bf Carolafels", "ril100": "QCA", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/carolafels.png"
     },
     {
       "id": "tessin", "name": "Abzweigstelle Tessin", "kuerzel": "Abzw Tessin", "ril100": "QTS", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Richtung Adorf: Einrichtungsbetrieb. Richtung Schönhausen: Zweirichtungsbetrieb. Richtung Mühlbach: kein Streckenblock (Rückmelden), umschaltbar auf AB 70.",
       "historie": "Nach praktischem Vorbild gestaltet und eine gute Grundlage für Diskussionen über eine zweckmäßige Umgestaltung. Die damalige Bauform der Schienenkontakte ließ keine andere Weichenstraßengestaltung zu.",
-      "datenblatt": [], "gleisplan": null
+      "datenblatt": [], "gleisplan": "plaene/tessin.png"
     },
     {
       "id": "adorf", "name": "Bahnhof Adorf", "kuerzel": "Bf Adorf", "ril100": "QAD", "strecke": "hauptbahn",
@@ -91,7 +91,7 @@
         { "name": "ESTW-UZ Adorf", "bauform": "BEST-Simulation" }
       ],
       "streckenblock": "Richtung Hörsel: automatischer Streckenblock, ein Gleis mit Gleiswechselbetrieb. Richtung Tessin: einfeldriger halbautomatischer Relaisblock RB II 60. Richtung Carolafels: kein Streckenblock (Rückmelden), umschaltbar auf AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/adorf.png"
     },
     {
       "id": "langmoor", "name": "Bahnhof Langmoor", "kuerzel": "Bf Langmoor", "ril100": "QLMR", "strecke": "hauptbahn",
@@ -101,19 +101,19 @@
       ],
       "streckenblock": "Streckenblockung für den Einrichtungsbetrieb. W1 hat zusätzlich in Richtung Hörsel ein Anfangsfeld, B2 nur ein Endfeld.",
       "historie": "Gestaltet nach dem Vorbild des Bahnhofs Edle Krone zwischen Dresden und Chemnitz. So verkürzt sich beim Nachschieben die Streckenbelegung durch die zurückkehrende Schiebelok.",
-      "datenblatt": [], "gleisplan": null
+      "datenblatt": [], "gleisplan": "plaene/langmoor.png"
     },
     {
       "id": "bk-heide", "name": "Blockstelle Heide", "kuerzel": "Bk Heide", "ril100": "QHD", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Streckenblockung für den Zweirichtungsbetrieb.",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/bk-heide.png"
     },
     {
       "id": "neben", "name": "Bahnhof Neben", "kuerzel": "Bf Neben", "ril100": "QNB", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselwerk Einheit oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/neben.png"
     },
     {
       "id": "schoenhausen", "name": "Bahnhof Schönhausen", "kuerzel": "Bf Schönhausen", "ril100": "QSH", "strecke": "hauptbahn",
@@ -122,13 +122,13 @@
         { "name": "Stellwerk W2", "bauform": "mechanisch, Bauform Jüdel" }
       ],
       "streckenblock": "B1: Streckenblockung für den Zweirichtungsbetrieb. W2: Streckenblockung für den Einrichtungsbetrieb.",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/schoenhausen.png"
     },
     {
       "id": "muehlbach", "name": "Bahnhof Mühlbach", "kuerzel": "Bf Mühlbach", "ril100": "QMCH", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": null
+      "historie": "", "datenblatt": [], "gleisplan": "plaene/muehlbach.png"
     }
   ],
   "klappen": [],
