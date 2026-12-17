@@ -153,14 +153,14 @@
     { "id": "e-hoe-s15", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 15 (Ausfahrsignal)", "klappe": "" },
     { "id": "e-hoe-s16", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 16 (Einfahrsignal aus Adorf)", "klappe": "" },
     { "id": "e-hoe-s18", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 18 (Einfahrsignal aus Adorf)", "klappe": "" },
-    { "id": "e-hoe-ra1I", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 1I", "klappe": "" },
-    { "id": "e-hoe-ra1II", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 1II", "klappe": "" },
-    { "id": "e-hoe-ra2I", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 2I", "klappe": "" },
-    { "id": "e-hoe-ra2II", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 2II", "klappe": "" },
-    { "id": "e-hoe-ra2III", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 2III", "klappe": "" },
-    { "id": "e-hoe-ra3I", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 3I", "klappe": "" },
-    { "id": "e-hoe-ra3II", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 3II", "klappe": "" },
-    { "id": "e-hoe-ra5", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 5", "klappe": "" },
+    { "id": "e-hoe-ra1I", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 1I", "klappe": "" },
+    { "id": "e-hoe-ra1II", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 1II", "klappe": "" },
+    { "id": "e-hoe-ra2I", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 2I", "klappe": "" },
+    { "id": "e-hoe-ra2II", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 2II", "klappe": "" },
+    { "id": "e-hoe-ra2III", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 2III", "klappe": "" },
+    { "id": "e-hoe-ra3I", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 3I", "klappe": "" },
+    { "id": "e-hoe-ra3II", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 3II", "klappe": "" },
+    { "id": "e-hoe-ra5", "betriebsstelle": "hoersel", "typ": "Sonstiges", "name": "Wartezeichen 5", "klappe": "" },
     { "id": "e-neb-w201", "betriebsstelle": "neben", "typ": "Weiche", "name": "Weiche 201", "klappe": "" },
     { "id": "e-neb-w202", "betriebsstelle": "neben", "typ": "Weiche", "name": "Weiche 202", "klappe": "" },
     { "id": "e-neb-w203", "betriebsstelle": "neben", "typ": "Weiche", "name": "Weiche 203", "klappe": "" },
@@ -209,6 +209,311 @@
     { "id": "e-ado-s68", "betriebsstelle": "adorf", "typ": "Signal", "name": "Signal 68", "klappe": "" },
     { "id": "e-ado-s128", "betriebsstelle": "adorf", "typ": "Signal", "name": "Signal 128", "klappe": "" },
     { "id": "e-ado-s130", "betriebsstelle": "adorf", "typ": "Signal", "name": "Signal 130", "klappe": "" }
+  ],
+  "vorlagen": [
+      {
+          "id":  "v-gs3-w11",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Selbstlaufstörung",
+          "anzeige":  "Nichtstellbarkeitsmelder Wn blinkt.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Weiche einzeln umstellen.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.1"
+      },
+      {
+          "id":  "v-gs3-w12",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Stellstörung",
+          "anzeige":  "Ein Überwachungsmelder Wü zeigt unveränderte Endstellung oder blinkt beim Betätigen von Weichentaste und Taste \"Wg\".",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Weiche umkurbeln, jedoch den Spannungsabschalter nicht wieder in Grundstellung bringen.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.2"
+      },
+      {
+          "id":  "v-gs3-w13",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Umkurbeln nicht möglich",
+          "anzeige":  "Beide Überwachungsmelder Wü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Weiche vom Antrieb abbinden und mit der Brechstange umstellen, den Spannungsabschalter nicht wieder in Grundstellung bringen. Weiche gegebenenfalls durch Handverschluss sichern.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.3"
+      },
+      {
+          "id":  "v-gs3-w141",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Laufstörung (keine Endstellung) bei Fahrstraßenspeicherung",
+          "anzeige":  "Beide Überwachungsmelder Wü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Fahrstraßenspeicherung löschen, dann weiter wie bei Laufstörung bei Einzelbedienung.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.4.1"
+      },
+      {
+          "id":  "v-gs3-w142",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Laufstörung (keine Endstellung) bei Nahbedienungsfreigabe",
+          "anzeige":  "Beide Überwachungsmelder Wü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Nahbedienungsfreigabe zurücknehmen, dann weiter wie bei Laufstörung bei Einzelbedienung.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.4.2"
+      },
+      {
+          "id":  "v-gs3-w143",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Laufstörung (keine Endstellung) bei Einzelbedienung",
+          "anzeige":  "Beide Überwachungsmelder Wü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+                                "Weiche zurückstellen und Umstellversuch wiederholen."
+                            ],
+          "massnahme":  "1. Weiche zurückstellen und Umstellversuch wiederholen. 2. Wenn erfolglos: Weiche zurückstellen, bedienungsmäßig ausschalten, örtlich untersuchen und eine umstellhemmende Ursache beseitigen. 3. Weiche bedienungsmäßig einschalten und Umstellversuch wiederholen. 4. Wenn erfolglos: Weiche umkurbeln.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.4.3"
+      },
+      {
+          "id":  "v-gs3-w15",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Überwachungsstörung",
+          "anzeige":  "Ein Überwachungsmelder Wü blinkt.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Die Endstellung lässt sich nur durch Augenschein feststellen. Trat die Störung an einer zu befahrenden Weiche nur kurzzeitig auf, Züge über 50 km/h per Befehl C (Grund-Nr. 48) beauftragen, die Fahrstraße höchstens mit 50 km/h zu befahren.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.5"
+      },
+      {
+          "id":  "v-gs3-w16",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, Auffahrstörung",
+          "anzeige":  "Zentraler Störungsmelder Cs, Melder \"Weiche aufgefahren\" Ca und beide Überwachungsmelder Wü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Zentralen Störungsmelder abschalten. Weiche bedienungsmäßig ausschalten. Weiche örtlich untersuchen und weiter nach § 14 Abs. 19 der Sich V verfahren.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.6"
+      },
+      {
+          "id":  "v-gs3-w17",
+          "elementtyp":  "Weiche",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Weiche, unzeitige Besetztmeldung",
+          "anzeige":  "Ein Überwachungsmelder Wü leuchtet rot, obwohl der Freimeldeabschnitt der Weiche frei ist.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Weiche nur mit Weichentaste und Taste \"We\" umstellbar.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 1.7"
+      },
+      {
+          "id":  "v-gs3-g21",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, Selbstlaufstörung",
+          "anzeige":  "Nichtstellbarkeitsmelder Gn blinkt.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Gleissperre einzeln umstellen.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.1"
+      },
+      {
+          "id":  "v-gs3-g22",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, Stellstörung",
+          "anzeige":  "Ein Überwachungsmelder Gü zeigt unveränderte Endstellung oder blinkt beim Betätigen von Weichentaste und Taste \"Wg\".",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Gleissperre umkurbeln, jedoch den Spannungsabschalter nicht wieder in Grundstellung bringen.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.2"
+      },
+      {
+          "id":  "v-gs3-g23",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, Umkurbeln nicht möglich",
+          "anzeige":  "Beide Überwachungsmelder Gü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "1. Gleissperre vom Antrieb abbinden und von Hand umstellen, den Spannungsabschalter nicht wieder in Grundstellung bringen. 2. Gleissperre gegebenenfalls bewachen.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.3"
+      },
+      {
+          "id":  "v-gs3-g241",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, Laufstörung (keine Endstellung) bei Fahrstraßenspeicherung",
+          "anzeige":  "Beide Überwachungsmelder Gü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Fahrstraßenspeicherung löschen, dann weiter wie bei Laufstörung bei Einzelumstellung.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.4.1"
+      },
+      {
+          "id":  "v-gs3-g242",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, Laufstörung (keine Endstellung) bei Nahbedienungsfreigabe",
+          "anzeige":  "Beide Überwachungsmelder Gü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Nahbedienungsfreigabe zurücknehmen, dann weiter wie bei Laufstörung bei Einzelumstellung.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.4.2"
+      },
+      {
+          "id":  "v-gs3-g243",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, Laufstörung (keine Endstellung) bei Einzelumstellung",
+          "anzeige":  "Beide Überwachungsmelder Gü blinken.",
+          "ursache":  "",
+          "pruefschritte":  [
+                                "Gleissperre zurückstellen und Umstellversuch wiederholen."
+                            ],
+          "massnahme":  "1. Gleissperre zurückstellen und Umstellversuch wiederholen. 2. Wenn erfolglos: zurückstellen, bedienungsmäßig ausschalten, örtlich untersuchen und eine umstellhemmende Ursache beseitigen. 3. Gleissperre bedienungsmäßig einschalten und Umstellversuch wiederholen. 4. Wenn erfolglos: Gleissperre umkurbeln.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.4.3"
+      },
+      {
+          "id":  "v-gs3-g25",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, Überwachungsstörung",
+          "anzeige":  "Ein Überwachungsmelder Gü blinkt.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Die Endstellung lässt sich nur durch Augenschein feststellen.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.5"
+      },
+      {
+          "id":  "v-gs3-g26",
+          "elementtyp":  "Gleissperre",
+          "betriebsart":  "gs3",
+          "fehlerbild":  "Gleissperre, unzeitige Besetztmeldung",
+          "anzeige":  "Überwachungsmelder Gü leuchtet rot, obwohl der Freimeldeabschnitt der Gleissperre frei ist.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Gleissperre nur mit Weichentaste und Taste \"We\" umstellbar.",
+          "quelle":  "Bedienvorschrift GS III Sp 68 (DV 873/51), Anhang III, Ziffer 2.6"
+      },
+      {
+          "id":  "v-gs2-gleis",
+          "elementtyp":  "Gleisabschnitt",
+          "betriebsart":  "konventionell",
+          "betriebsstellen":  [
+                                  "hoersel"
+                              ],
+          "fehlerbild":  "Gleisstreifen leuchtet rot (besetzt), obwohl das Gleis frei ist",
+          "anzeige":  "Gleisstreifen im Stelltisch rot ausgeleuchtet.",
+          "ursache":  "",
+          "pruefschritte":  [
+                                "Fahrweg gewissenhaft prüfen, ob das Gleis wirklich frei ist."
+                            ],
+          "massnahme":  "Hilfsfreimeldung: Siegel des Sperrenauslösers für dieses Gleis lösen und den Sperrenauslöser bedienen. Ist das Gleis vom Stellwerk nicht ganz einzusehen, steht der Sperrenauslöser bei einem Fahrwegprüfer: Freimeldung von dort anfordern. Der Eingang wird durch eine gelbe Lampe im Tischfeld der Gleisnummer gemeldet. Bedienung im Störungsbuch nachweisen. Betrieblich gilt die Fahrdienstvorschrift (DV 408).",
+          "quelle":  "Bedienvorschrift GS II (482.9053), Abschnitt 5 Abweichungen von der Regelbedienung"
+      },
+      {
+          "id":  "v-gs2-sig-ersatz",
+          "elementtyp":  "Signal",
+          "betriebsart":  "konventionell",
+          "betriebsstellen":  [
+                                  "hoersel"
+                              ],
+          "fehlerbild":  "Hauptsignal kommt nicht in Fahrtstellung",
+          "anzeige":  "Signal bleibt auf Halt trotz eingestellter Fahrstraße.",
+          "ursache":  "",
+          "pruefschritte":  [
+                                "Lage der Weichen und der Flankenschutzeinrichtungen prüfen.",
+                                "Freisein der Weichen und Gleisabschnitte prüfen.",
+                                "Leuchten die Gleisstreifen bei Fahrstraßeneinstellung nicht gelb: Gleisabschnitte durch Augenschein auf Freisein prüfen."
+                            ],
+          "massnahme":  "Ersatzsignal: Bei vorhandenem Weichenselbstlauf zuerst diesen mit der Taste \"Wl-ab\" abschalten. Bei Einfahrsignalen vorher den Anschalter bedienen. Dann Ersatzsignal mit der Signaltaste und der Gruppentaste \"Ersatzsignal\" auf Fahrt stellen. Die Taste \"Wl-ein\" bis zur Auflösung der Fahrstraße durch Hilfssperre sichern, den Weichenselbstlauf während der Zugfahrt nicht wieder einschalten. Das Ersatzsignal schaltet nach einer Verzögerung ab (in der Regel 60 s). Betrieblich gilt die Fahrdienstvorschrift (DV 408).",
+          "quelle":  "Bedienvorschrift GS II (482.9053), Abschnitt 5 Abweichungen von der Regelbedienung"
+      },
+      {
+          "id":  "v-gs2-sig-festlegung",
+          "elementtyp":  "Signal",
+          "betriebsart":  "konventionell",
+          "betriebsstellen":  [
+                                  "hoersel"
+                              ],
+          "fehlerbild":  "Fahrstraße wird bei Annäherung des Zuges nicht selbsttätig festgelegt, Signal bleibt auf Halt",
+          "anzeige":  "Signal zeigt trotz Zugannäherung Halt.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Signal- und Signalfahrttaste bedienen: Die Fahrstraße wird festgelegt und das Signal auf Fahrt gestellt.",
+          "quelle":  "Bedienvorschrift GS II (482.9053), Abschnitt 5 Abweichungen von der Regelbedienung"
+      },
+      {
+          "id":  "v-gs2-sig-teilfestlegung",
+          "elementtyp":  "Signal",
+          "betriebsart":  "konventionell",
+          "betriebsstellen":  [
+                                  "hoersel"
+                              ],
+          "fehlerbild":  "Teilfahrstraße wird nicht festgelegt",
+          "anzeige":  "Fahrstraße wird bei Regelbedienung nicht festgelegt.",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Hilfsfestlegung versuchen: Hilfsfestlegetaste gleichzeitig mit der Signal- oder Streckentaste bedienen. Das zur Fahrstraße gehörende Signal geht dabei nicht in die Fahrtstellung.",
+          "quelle":  "Bedienvorschrift GS II (482.9053), Abschnitt 5 Abweichungen von der Regelbedienung"
+      },
+      {
+          "id":  "v-gs2-sig-aufloesung",
+          "elementtyp":  "Signal",
+          "betriebsart":  "konventionell",
+          "betriebsstellen":  [
+                                  "hoersel"
+                              ],
+          "fehlerbild":  "Zugfahrstraße wurde nicht ordnungsgemäß aufgelöst",
+          "anzeige":  "Fahrstraße bleibt nach der Zugfahrt eingestellt (oder muss vor der Fahrt aufgelöst werden).",
+          "ursache":  "",
+          "pruefschritte":  [
+  
+                            ],
+          "massnahme":  "Fahrstraßenhilfsauflösung: Bei Einfahrten Signaltaste gleichzeitig mit der Gruppenhilfstaste bedienen, bei Ausfahrten Streckentaste mit der Gruppenhilfstaste (nach Bedienungsplan). Bei mehreren Teilfahrstraßen vom Signal aus in Fahrtrichtung auflösen und die Reihenfolge streng einhalten. Betrieblich gilt die Fahrdienstvorschrift (DV 408).",
+          "quelle":  "Bedienvorschrift GS II (482.9053), Abschnitt 5 Abweichungen von der Regelbedienung"
+      }
   ],
   "stoerungen": [],
   "fahrplan": { "titel": "", "zuege": [] }

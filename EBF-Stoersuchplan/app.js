@@ -262,6 +262,9 @@ function passtBetriebsart(stoerung, bst) {
   if (!stoerung.betriebsart) return true;
   return betriebsart[bst.strecke] === stoerung.betriebsart;
 }
+/* Vorlagen: Fehlerbilder, die für alle Elemente einer Art gelten (z. B. alle Weichen im GS III), statt für ein einzelnes Element */
+const vorlagenFuer = (bst, typ) => (daten.vorlagen || []).filter((v) => v.elementtyp === typ && passtBetriebsart(v, bst) && (!v.betriebsstellen || v.betriebsstellen.includes(bst.id)));
+const stoerungById = (id) => daten.stoerungen.find((s) => s.id === id) || (daten.vorlagen || []).find((v) => v.id === id);
 function auswahl(label, wert, optionen, beiAenderung, gesperrt, platzhalter) {
   const id = 'w-' + label.replace(/\W/g, '');
   return h('label', { for: id },
@@ -293,7 +296,7 @@ function seiteStoersuche() {
   if (!typen.includes(zustand.typ)) zustand.typ = typen.length === 1 ? typen[0] : '';
   const elOfTyp = elemente.filter((e) => e.typ === zustand.typ);
   if (!elOfTyp.some((e) => e.id === zustand.element)) zustand.element = elOfTyp.length === 1 ? elOfTyp[0].id : '';
-  const stoerungen = bst ? daten.stoerungen.filter((s) => s.element === zustand.element && passtBetriebsart(s, bst)) : [];
+  const stoerungen = bst ? [...daten.stoerungen.filter((s) => s.element === zustand.element && passtBetriebsart(s, bst)), ...(zustand.element ? vorlagenFuer(bst, zustand.typ) : [])] : [];
   if (!stoerungen.some((s) => s.id === zustand.stoerung)) zustand.stoerung = stoerungen.length === 1 ? stoerungen[0].id : '';
 
   const setze = (feld) => (v) => {
@@ -304,7 +307,7 @@ function seiteStoersuche() {
   };
 
   const schritt = (fertig, gesperrt, inhalt) => h('li', { class: fertig ? 'gewaehlt' : gesperrt ? 'gesperrt' : '' }, inhalt);
-  const stoerung = daten.stoerungen.find((s) => s.id === zustand.stoerung);
+  const stoerung = stoerungById(zustand.stoerung);
 
   const trefferBox = h('div', { class: 'treffer', 'aria-live': 'polite' });
   zeigeTreffer(trefferBox);
@@ -349,9 +352,10 @@ function zeigeTreffer(box) {
   }).filter(Boolean).slice(0, 25);
 
   const klappen = daten.klappen.filter((k) => norm(k.nr).includes(q)).slice(0, 10);
+  const vor = (daten.vorlagen || []).filter((v) => [v.fehlerbild, v.anzeige, v.elementtyp, v.ursache, v.massnahme].map(norm).some((x) => x.includes(q))).slice(0, 15);
 
-  if (!stoer.length && !klappen.length) {
-    box.append(h('p', { class: 'leer' }, daten.stoerungen.length
+  if (!stoer.length && !klappen.length && !vor.length) {
+    box.append(h('p', { class: 'leer' }, daten.stoerungen.length + (daten.vorlagen || []).length
       ? 'Nichts gefunden für „' + zustand.suche.trim() + '“. Prüfe die Schreibweise oder wähle unten Schritt für Schritt.'
       : 'Es sind noch keine Störungen erfasst, darum findet die Suche noch nichts.'));
     return;
@@ -361,6 +365,11 @@ function zeigeTreffer(box) {
     h('button', { type: 'button', onclick: () => waehleTreffer(s, el) },
       h('strong', {}, s.fehlerbild || 'ohne Fehlerbild'),
       h('span', {}, [el.name, bst?.kuerzel, nr, s.betriebsmittel, s.betriebsart ? 'nur ' + optionName(s.betriebsart) : ''].filter(Boolean).join(', ')))))));
+
+  if (vor.length) box.append(h('ul', { class: 'trefferliste' }, vor.map((v) => h('li', {},
+    h('button', { type: 'button', onclick: () => waehleVorlage(v) },
+      h('strong', {}, v.fehlerbild || 'ohne Fehlerbild'),
+      h('span', {}, ['Elementart ' + v.elementtyp, v.betriebsart ? 'nur ' + optionName(v.betriebsart) : ''].filter(Boolean).join(', ')))))));
 
   if (klappen.length) box.append(h('ul', { class: 'trefferliste' }, klappen.map((k) => {
     const raum = raumById(k.raum);
@@ -384,16 +393,36 @@ function waehleTreffer(s, el) {
   document.querySelector('.befund')?.scrollIntoView({ block: 'start' });
 }
 
+function waehleVorlage(v) {
+  if (v.betriebsart) {
+    const gruppe = daten.betriebsarten.find((g) => g.optionen.some((o) => o.id === v.betriebsart));
+    if (gruppe && betriebsart[gruppe.id] !== v.betriebsart) {
+      betriebsart[gruppe.id] = v.betriebsart;
+      localStorage.setItem(BETRIEBSART_KEY, JSON.stringify(betriebsart));
+    }
+  }
+  const passend = daten.betriebsstellen.filter((b) => (!v.betriebsstellen || v.betriebsstellen.includes(b.id)) && passtBetriebsart(v, b) && daten.elemente.some((e) => e.betriebsstelle === b.id && e.typ === v.elementtyp));
+  const ziel = passend.find((b) => b.id === zustand.bst) || passend[0];
+  if (!ziel) return;
+  zustand.bst = ziel.id; zustand.typ = v.elementtyp;
+  zustand.element = daten.elemente.find((e) => e.betriebsstelle === ziel.id && e.typ === v.elementtyp).id;
+  zustand.stoerung = v.id; zustand.suche = '';
+  render();
+  document.querySelector('.befund')?.scrollIntoView({ block: 'start' });
+}
+
 function befund(s, bst) {
-  const el = elementById(s.element);
+  const el = elementById(s.element) || elementById(zustand.element);
   const nr = s.klappe || el?.klappe || '';
   const klappe = nr ? klappeByNr(nr) : null;
   const klappenRaum = klappe?.raum ? raumById(klappe.raum) : null;
   const zeilen = [
+    ['Anzeige', s.anzeige],
     ['Ursache', s.ursache],
     ['Betriebsmittel', [s.betriebsmittel, s.bemessung].filter(Boolean).join(', ')],
     ['Element', el ? el.name + ' (' + el.typ + '), ' + bst.name : ''],
-    ['Gilt für', s.betriebsart ? daten.betriebsarten.flatMap((g) => g.optionen).find((o) => o.id === s.betriebsart)?.name : 'alle Betriebsarten']
+    ['Gilt für', (s.elementtyp ? 'Elementart ' + s.elementtyp + ', ' : '') + (s.betriebsart ? daten.betriebsarten.flatMap((g) => g.optionen).find((o) => o.id === s.betriebsart)?.name : 'alle Betriebsarten')],
+    ['Quelle', s.quelle]
   ].filter(([, w]) => w);
   return h('section', { class: 'befund', 'aria-live': 'polite' },
     h('h2', {}, s.fehlerbild),
