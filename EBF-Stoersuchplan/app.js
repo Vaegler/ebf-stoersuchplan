@@ -383,6 +383,7 @@ function ergaenze(d, vorlage) {
     const b = (d.betriebsstellen || []).find((x) => x.id === vb.id);
     if (b) {
       b.stammdaten = klon(vb.stammdaten || []);
+      if (!b.gleisplan && vb.gleisplan) b.gleisplan = vb.gleisplan; // ältere Entwürfe kennen die Pläne noch nicht
       if (vb.fahrleitung) b.fahrleitung = klon(vb.fahrleitung); else delete b.fahrleitung;
       if (vb.unterlagen) b.unterlagen = klon(vb.unterlagen); else delete b.unterlagen;
     }
