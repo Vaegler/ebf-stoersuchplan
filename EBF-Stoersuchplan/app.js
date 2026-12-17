@@ -204,6 +204,7 @@ function seiteRaum() {
         h('p', { class: 'tafel-zusatz', style: 'margin:.6rem 0 0' }, 'In jedem Raum hängt ein QR-Code. Scanne ihn, dann öffnet sich der Plan für genau diesen Raum.'),
         daten.anlage.betriebsfeld ? h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeBetriebsfeld }, 'Geschichte und Funktionsweise lesen')) : null),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Räume'), raumGitter()),
+      uebersichtsplanAbschnitt(),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Bildfahrplan'),
         h('p', { class: 'text' }, 'Alle Betriebsstellen eines Rings in einem Zeit-Weg-Diagramm, aus den Übungsfahrplänen und dem Mittellastfahrplan.'),
         h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeGesamt }, 'Bildfahrplan Gesamtstrecke'))),
@@ -228,6 +229,7 @@ function seiteRaum() {
         h('tbody', {}, b.stellwerke.map((s) => h('tr', {}, h('td', { class: 'kennz' }, s.name), h('td', {}, s.bauform)))))),
       h('p', { class: 'text' }, h('strong', {}, 'Streckenblock: '), b.streckenblock || 'nicht erfasst'),
       b.historie ? h('p', { class: 'text' }, b.historie) : null,
+      gleisplanBlock(b, true),
       h('div', { class: 'knopfreihe' },
         h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: () => { zustand.bst = b.id; zustand.typ = zustand.element = zustand.stoerung = ''; wechsleReiter('stoersuche'); } }, 'Störung suchen in ' + b.kuerzel),
         h('button', { class: 'knopf', type: 'button', onclick: () => wechsleReiter('unterlagen') }, 'Datenblatt und Gleisplan')))),
@@ -298,6 +300,38 @@ function datenblattZeilen(b) {
   return z.concat(b.stammdaten || [], b.datenblatt || []);
 }
 
+/* Bild mit Unterschrift, Antippen öffnet es groß */
+function bildFigur(src, alt, text) {
+  return h('figure', { class: 'gleisplan', style: 'margin:0' },
+    h('a', { href: src, target: '_blank', rel: 'noopener' }, h('img', { src, alt, loading: 'lazy' })),
+    h('figcaption', { class: 'leise klein' }, text || 'Antippen zum Vergrößern.'));
+}
+function gleisplanBlock(b, aufgeklappt) {
+  if (!b.gleisplan) return null;
+  return h('details', { class: 'fl-block', open: aufgeklappt },
+    h('summary', {}, 'Gleisplan ' + b.name),
+    h('div', { class: 'fl-bild' }, bildFigur(b.gleisplan, 'Gleisplan ' + b.name)));
+}
+/* Pultpläne, Stellpult, Bedienungsübersicht und Tabellen aus den Unterlagen der Fachschule */
+function unterlagenBlock(b) {
+  const u = b.unterlagen || [];
+  if (!u.length) return null;
+  return h('div', {},
+    h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Pult, Bedienung und Tabellen'),
+    u.map((x) => h('details', { class: 'fl-block' },
+      h('summary', {}, x.titel),
+      x.hinweis ? h('p', { class: 'leise klein' }, x.hinweis) : null,
+      h('div', { class: 'fl-bild' }, bildFigur(x.bild, x.titel + ', ' + b.name)))));
+}
+function uebersichtsplanAbschnitt() {
+  const u = daten.anlage && daten.anlage.uebersichtsplan;
+  if (!u) return null;
+  return h('section', { class: 'abschnitt' },
+    h('h2', {}, u.titel),
+    h('p', { class: 'text' }, u.text),
+    bildFigur(u.bild, u.titel, u.hinweis));
+}
+
 /* Fahrleitungsschalter laut Anweisung von 1988: aufklappbar, mit Vorbehalt (Legende fehlt) */
 function fahrleitungBlock(b) {
   const f = b.fahrleitung;
@@ -331,8 +365,9 @@ function seiteUnterlagen() {
       h('p', { class: 'leise klein' }, 'Weichen, Signale und Gleise stammen aus den Elementen der App. Längen und Kilometer sind Werte aus den Unterlagen (Streckenband, Signalübersicht, Laborkonzeption 1995; Hörsel zusätzlich Streckenbuch, Signaltabelle und Verschlussplan), keine Messwerte.'),
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Gleisplan'),
       b.gleisplan
-        ? h('figure', { class: 'gleisplan', style: 'margin:0' }, h('a', { href: b.gleisplan, target: '_blank', rel: 'noopener' }, h('img', { src: b.gleisplan, alt: 'Gleisplan ' + b.name })), h('figcaption', { class: 'leise klein' }, 'Antippen zum Vergrößern.'))
+        ? bildFigur(b.gleisplan, 'Gleisplan ' + b.name)
         : leer('Noch kein Gleisplan hinterlegt.', true),
+      unterlagenBlock(b),
       fahrleitungBlock(b),
       h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Übungsfahrplan'),
       fahrplanBlock(b))));
@@ -346,7 +381,14 @@ function ergaenze(d, vorlage) {
      die belegten Zusatzangaben im Datenblatt (stammdaten) und die Seite „Das Betriebsfeld“. Eigene Datenblatt-Zeilen bleiben im Entwurf. */
   for (const vb of (vorlage && vorlage.betriebsstellen) || []) {
     const b = (d.betriebsstellen || []).find((x) => x.id === vb.id);
-    if (b) { b.stammdaten = klon(vb.stammdaten || []); if (vb.fahrleitung) b.fahrleitung = klon(vb.fahrleitung); else delete b.fahrleitung; }
+    if (b) {
+      b.stammdaten = klon(vb.stammdaten || []);
+      if (vb.fahrleitung) b.fahrleitung = klon(vb.fahrleitung); else delete b.fahrleitung;
+      if (vb.unterlagen) b.unterlagen = klon(vb.unterlagen); else delete b.unterlagen;
+    }
+  }
+  if (d.anlage && vorlage && vorlage.anlage) {
+    if (vorlage.anlage.uebersichtsplan) d.anlage.uebersichtsplan = klon(vorlage.anlage.uebersichtsplan); else delete d.anlage.uebersichtsplan;
   }
   if (vorlage && vorlage.anlage && vorlage.anlage.betriebsfeld) {
     if (!d.anlage) d.anlage = klon(vorlage.anlage);
@@ -892,7 +934,8 @@ function seiteStoersuche() {
       schritt(!!zustand.stoerung, !zustand.element, [
         auswahl('Fehlerbild', zustand.stoerung, stoerungen.map((s) => ({ value: s.id, text: s.fehlerbild })), setze('stoerung'), !zustand.element || !stoerungen.length, 'Was ist zu beobachten?'),
         zustand.element && !stoerungen.length ? leer('Für dieses Element ist in der gewählten Betriebsart noch kein Fehlerbild hinterlegt.', true) : null])),
-    stoerung ? befund(stoerung, bst) : null);
+    stoerung ? befund(stoerung, bst) : null,
+    bst ? gleisplanBlock(bst, false) : null);
 }
 
 /* Suchfeld: findet Störungen über Sicherung, Klappe, Element, Fehlerbild, Ursache und Betriebsstelle */

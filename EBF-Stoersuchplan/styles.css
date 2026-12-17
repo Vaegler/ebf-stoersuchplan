@@ -421,3 +421,6 @@ a.fp-knopf:hover { background: var(--blau-hell); }
   .fl-tab tbody th { width: 2.6rem; }
   .fl-gefahr { padding: 0 .25rem; white-space: normal; }
 }
+/* Bilder in aufklappbaren Bloecken (Gleisplan, Pult, Tabellen) */
+.fl-bild { margin: .7rem .8rem .9rem; }
+.fl-block + .fl-block { margin-top: .5rem; }

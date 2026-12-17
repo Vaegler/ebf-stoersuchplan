@@ -1,5 +1,5 @@
 /* Offline-Speicher: App-Dateien zuerst aus dem Cache, daten.json immer zuerst aus dem Netz. */
-const CACHE = 'ebf-stoersuche-v24';
+const CACHE = 'ebf-stoersuche-v25';
 const DATEIEN = ['./', 'index.html', 'styles.css', 'app.js', 'daten.json', 'manifest.webmanifest', 'icon.svg', 'fachschule-gotha-logo.jpg'];
 
 self.addEventListener('install', (e) => {
@@ -22,6 +22,15 @@ self.addEventListener('fetch', (e) => {
       if (antwort.ok) caches.open(CACHE).then((c) => c.put('daten.json', kopie));
       return antwort;
     }).catch(() => caches.match('daten.json')));
+    return;
+  }
+
+  // Pläne und Bilder: einmal angesehen, danach auch ohne Netz da
+  if (url.pathname.includes('/plaene/')) {
+    e.respondWith(caches.match(e.request).then((treffer) => treffer || fetch(e.request).then((antwort) => {
+      if (antwort.ok) { const kopie = antwort.clone(); caches.open(CACHE).then((c) => c.put(e.request, kopie)); }
+      return antwort;
+    })));
     return;
   }
 
