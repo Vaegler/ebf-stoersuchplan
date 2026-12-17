@@ -129,26 +129,26 @@
       "id": "bk-gruen", "name": "Blockstelle Grün", "kuerzel": "Bk Grün", "ril100": "QGRN", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Streckenblockung für den Einrichtungsbetrieb (Blockendstelle).",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/bk-gruen.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Lage", "wert": "km 5,500" }], "gleisplan": "plaene/bk-gruen.png"
     },
     {
       "id": "hoersel", "name": "Bahnhof Hörsel", "kuerzel": "Bf Hörsel", "ril100": "QHOE", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Gleisbildstellwerk GS II DR mit Zugtasten" }],
       "streckenblock": "Richtung Langmoor: einfeldriger halbautomatischer Relaisblock RB II 60. Richtung Adorf: automatischer Streckenblock, ein Gleis mit Gleiswechselbetrieb.",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/hoersel.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Art des Stellwerks", "wert": "Fahrdienstleiterstellwerk, Inbetriebnahme 1966" }, { "feld": "Streckenklasse", "wert": "D4, zweigleisige elektrifizierte Hauptbahn" }, { "feld": "Bahnsteige", "wert": "160 m" }, { "feld": "Gleis-Nutzlängen", "wert": "Gl. 1 682 m, Gl. 2 742 m, Gl. 3 606 m, Gl. 3a 160 m, Gl. 3b 334 m" }, { "feld": "Verwendung der Gleise", "wert": "Gl. 1 und 2 durchgehende Hauptgleise, Gl. 3 Überholungsgleis, Gl. 3a und 3b Abstellgleise" }, { "feld": "Art der Signale", "wert": "Einfahrsignale 11 (aus Langmoor), 16 und 18 (aus Adorf). Ausfahrsignale 12 und 14, 13 und 15. Alles Lichtsignale, die Haupt- und Vorsignale sind Hl-Signale." }, { "feld": "Selbsttätige Blocksignale", "wert": "Regelgleis zu Hörsel 130, 30, 224, 124, 24, 116. Gegengleis 128, 28, 222, 122, 22, 118. Regelgleis zu Adorf 19, 21, 121, 221, 25, 125." }, { "feld": "Ausstattung der Weichen", "wert": "Alle Weichen mit Spitzenverschluss, Handverschluss HV 73, Weichenheizung (aus der Oberleitung versorgt) und Gleisfreimeldung" }, { "feld": "Gleisfreimeldung und Zugbeeinflussung", "wert": "Gleisstromkreise 42 Hz (Bauform WSSB) in allen Bahnhofsabschnitten und Weichen, PZB 90 an allen Hauptsignalen" }, { "feld": "Notstrom", "wert": "Notstromaggregat im Stellwerk, startet bei Netzausfall selbsttätig" }, { "feld": "Fahrstraßen und Signale nach ESTW-Umrüstung", "wert": "Zugfahrstraßen 9, Rangierfahrstraßen 20, Hauptsignale 8 und 3V, Rangiersignale 12 (4)" }, { "feld": "Noch offen", "wert": "Streckenblock Richtung Adorf steht im Streckenbuch mal als AB 60, mal als AB 63. Das muss an der Anlage geklärt werden." }], "gleisplan": "plaene/hoersel.png"
     },
     {
       "id": "carolafels", "name": "Bahnhof Carolafels", "kuerzel": "Bf Carolafels", "ril100": "QCA", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/carolafels.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Bahnsteige", "wert": "160 m" }, { "feld": "Gleislängen", "wert": "Gl. 1 252 / 270 m, Gl. 2 202 / 226 m" }], "gleisplan": "plaene/carolafels.png"
     },
     {
       "id": "tessin", "name": "Abzweigstelle Tessin", "kuerzel": "Abzw Tessin", "ril100": "QTS", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Richtung Adorf: Einrichtungsbetrieb. Richtung Schönhausen: Zweirichtungsbetrieb. Richtung Mühlbach: kein Streckenblock (Rückmelden), umschaltbar auf AB 70.",
       "historie": "Nach praktischem Vorbild gestaltet und eine gute Grundlage für Diskussionen über eine zweckmäßige Umgestaltung. Die damalige Bauform der Schienenkontakte ließ keine andere Weichenstraßengestaltung zu.",
-      "datenblatt": [], "gleisplan": "plaene/tessin.png"
+      "datenblatt": [], "stammdaten": [{ "feld": "Fahrstraßen und Signale nach ESTW-Umrüstung", "wert": "Zugfahrstraßen 4, Hauptsignale 3 (4L), keine Rangierfahrstraßen und Rangiersignale" }, { "feld": "Noch offen", "wert": "Das Streckenband nennt ein Signal 401 (km 1,46), dessen Zweck unklar ist. Es ist in der App nicht erfasst." }], "gleisplan": "plaene/tessin.png"
     },
     {
       "id": "adorf", "name": "Bahnhof Adorf", "kuerzel": "Bf Adorf", "ril100": "QAD", "strecke": "hauptbahn",
@@ -157,7 +157,7 @@
         { "name": "ESTW-UZ Adorf", "bauform": "BEST-Simulation" }
       ],
       "streckenblock": "Richtung Hörsel: automatischer Streckenblock, ein Gleis mit Gleiswechselbetrieb. Richtung Tessin: einfeldriger halbautomatischer Relaisblock RB II 60. Richtung Carolafels: kein Streckenblock (Rückmelden), umschaltbar auf AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/adorf.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Bahnsteige", "wert": "300 bis 350 m" }, { "feld": "Gleislängen", "wert": "Gl. 1 bis 3 nutzbar 668 m, Gl. 5 und 7 je 403 m" }, { "feld": "Fahrstraßen und Signale nach ESTW-Umrüstung", "wert": "Zugfahrstraßen 20 (21), Rangierfahrstraßen 40, Hauptsignale 12, 2L, 2V, Rangiersignale 17 (9)" }], "gleisplan": "plaene/adorf.png"
     },
     {
       "id": "langmoor", "name": "Bahnhof Langmoor", "kuerzel": "Bf Langmoor", "ril100": "QLMR", "strecke": "hauptbahn",
@@ -167,19 +167,19 @@
       ],
       "streckenblock": "Streckenblockung für den Einrichtungsbetrieb. W1 hat zusätzlich in Richtung Hörsel ein Anfangsfeld, B2 nur ein Endfeld.",
       "historie": "Gestaltet nach dem Vorbild des Bahnhofs Edle Krone zwischen Dresden und Chemnitz. So verkürzt sich beim Nachschieben die Streckenbelegung durch die zurückkehrende Schiebelok.",
-      "datenblatt": [], "gleisplan": "plaene/langmoor.png"
+      "datenblatt": [], "stammdaten": [{ "feld": "Bahnsteige", "wert": "140 m" }, { "feld": "Gleislängen", "wert": "Gl. 1 und 2 je 832 m, Gl. 3 462 m" }, { "feld": "Fahrstraßen und Signale nach ESTW-Umrüstung", "wert": "Zugfahrstraßen 6, Rangierfahrstraßen 16, Hauptsignale 5 (7), Rangiersignale 9" }], "gleisplan": "plaene/langmoor.png"
     },
     {
       "id": "bk-heide", "name": "Blockstelle Heide", "kuerzel": "Bk Heide", "ril100": "QHD", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Streckenblockung für den Zweirichtungsbetrieb.",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/bk-heide.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Lage", "wert": "km 13,800" }], "gleisplan": "plaene/bk-heide.png"
     },
     {
       "id": "neben", "name": "Bahnhof Neben", "kuerzel": "Bf Neben", "ril100": "QNB", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselwerk Einheit oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/neben.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Bahnsteige", "wert": "220 bis 250 m" }, { "feld": "Gleislängen", "wert": "Gl. 2 460 m, Gl. 3 368 m" }, { "feld": "Noch offen", "wert": "Die Signaltabelle nennt die Signale 423 bis 436 (Haupt- und Vorsignale) und Rangiersignale. In der App sind bisher 427 bis 432 erfasst. Das Streckenband nennt zusätzlich Sig A und Sig M, Zweck unklar." }], "gleisplan": "plaene/neben.png"
     },
     {
       "id": "schoenhausen", "name": "Bahnhof Schönhausen", "kuerzel": "Bf Schönhausen", "ril100": "QSH", "strecke": "hauptbahn",
@@ -188,13 +188,13 @@
         { "name": "Stellwerk W2", "bauform": "mechanisch, Bauform Jüdel" }
       ],
       "streckenblock": "B1: Streckenblockung für den Zweirichtungsbetrieb. W2: Streckenblockung für den Einrichtungsbetrieb.",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/schoenhausen.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Bahnsteige", "wert": "350 m" }, { "feld": "Gleislängen", "wert": "Gl. 1 680 m, Gl. 2 676 m, Gl. 3 596 / 574 m" }, { "feld": "Im Übersichtsplan eingezeichnet", "wert": "Bahnsteige 1 und 2, Containerbahnhof, Ladestraße, Empfangsgebäude" }, { "feld": "Fahrstraßen und Signale nach ESTW-Umrüstung", "wert": "Zugfahrstraßen 8, Rangierfahrstraßen 36 *, Hauptsignale 6, Rangiersignale 20 * (* nach Umrüstung)" }, { "feld": "Noch offen", "wert": "Weichen: Der Lageplan zeigt 14 und 15, das Streckenband kennt stattdessen 5, 6 sowie 8a und 8b. Die App folgt dem Lageplan, die Klärung steht vor Ort aus." }], "gleisplan": "plaene/schoenhausen.png"
     },
     {
       "id": "muehlbach", "name": "Bahnhof Mühlbach", "kuerzel": "Bf Mühlbach", "ril100": "QMCH", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
-      "historie": "", "datenblatt": [], "gleisplan": "plaene/muehlbach.png"
+      "historie": "", "datenblatt": [], "stammdaten": [{ "feld": "Bahnsteige", "wert": "140 m" }, { "feld": "Gleislängen", "wert": "Gl. 1 316 / 318 m, Gl. 2 264 m" }], "gleisplan": "plaene/muehlbach.png"
     }
   ],
   "klappen": [],

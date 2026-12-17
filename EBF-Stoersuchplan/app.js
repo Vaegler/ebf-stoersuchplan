@@ -266,6 +266,38 @@ function seiteBetriebsfeld() {
     h('p', { class: 'leise klein text' }, 'Grundlage: ' + b.quellen.join('; ') + '. Die Texte fassen die Quellen zusammen. Jahreszahlen und Beträge stehen so in den Quellen.'));
 }
 /* ---------- Reiter 2: Datenblätter & Pläne ---------- */
+/* Datenblatt: Stammdaten aus der Betriebsstelle, Elementlisten aus den Elementen, belegte Zusatzangaben (stammdaten), eigene Zeilen (datenblatt) */
+function datenblattZeilen(b) {
+  const nat = (x, y) => x.localeCompare(y, 'de', { numeric: true });
+  const raum = daten.raeume.find((r) => r.betriebsstellen.includes(b.id));
+  const nachbarn = BF_SEITEN[b.id] ? [...new Set(BF_SEITEN[b.id].flat())].map((n) => bstById(n)?.name).filter(Boolean) : [];
+  const z = [];
+  const zeile = (feld, wert) => { if (wert) z.push({ feld, wert }); };
+  zeile('Kürzel (Ril 100)', b.ril100);
+  zeile('Raum', raum && raum.name);
+  zeile('Strecke', b.strecke === 'nebenbahn' ? 'Nebenbahn' : 'Hauptbahn');
+  zeile('Nachbarn', nachbarn.join(', '));
+  zeile(b.stellwerke.length > 1 ? 'Stellwerke' : 'Stellwerk', b.stellwerke.map((s) => s.name + ': ' + s.bauform).join('. '));
+  zeile('Streckenblock', b.streckenblock);
+  zeile('Besonderheit', b.historie);
+  const el = daten.elemente.filter((e) => e.betriebsstelle === b.id);
+  const gruppe = (label, filter, strip) => {
+    const namen = el.filter(filter).map((e) => e.name.replace(/\s+\(.*\)$/, '').replace(strip, '')).sort(nat);
+    if (namen.length) zeile(label + ' (' + namen.length + ')', namen.join(', '));
+  };
+  gruppe('Gleise', (e) => e.typ === 'Gleisabschnitt', /^Gleis /);
+  gruppe('Weichen', (e) => e.typ === 'Weiche', /^Weiche /);
+  gruppe('Hauptsignale', (e) => e.typ === 'Signal' && !/^(Vorsignal|Sperrsignal|Blocksignal)/.test(e.name), /^Signal /);
+  gruppe('Blocksignale', (e) => /^Blocksignal/.test(e.name), /^Blocksignal /);
+  gruppe('Vorsignale', (e) => /^Vorsignal/.test(e.name), /^Vorsignal /);
+  gruppe('Sperrsignale', (e) => /^Sperrsignal/.test(e.name), /^Sperrsignal /);
+  gruppe('Gleissperren', (e) => e.typ === 'Gleissperre', /^Gleissperre /);
+  const wz = el.filter((e) => /^Wartezeichen /.test(e.name)).map((e) => e.name.replace(/^Wartezeichen /, '')).sort(nat);
+  if (wz.length) zeile('Wartezeichen (' + wz.length + ')', wz.join(', '));
+  el.filter((e) => e.typ === 'Sonstiges' && !/^Wartezeichen /.test(e.name)).forEach((e) => zeile('Sonstiges', e.name));
+  return z.concat(b.stammdaten || [], b.datenblatt || []);
+}
+
 function seiteUnterlagen() {
   const raum = raumById(zustand.raum);
   const bsts = (raum ? raum.betriebsstellen : daten.betriebsstellen.map((b) => b.id)).map(bstById).filter(Boolean);
@@ -276,9 +308,8 @@ function seiteUnterlagen() {
     bsts.map((b) => h('section', { class: 'abschnitt' },
       h('h2', {}, b.name),
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Datenblatt'),
-      b.datenblatt.length
-        ? h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, b.datenblatt.map((z) => h('tr', {}, h('th', { scope: 'row' }, z.feld), h('td', {}, z.wert))))))
-        : leer('Für ' + b.kuerzel + ' ist noch kein Datenblatt angelegt.', true),
+      h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, datenblattZeilen(b).map((z) => h('tr', {}, h('th', { scope: 'row' }, z.feld), h('td', {}, z.wert)))))),
+      h('p', { class: 'leise klein' }, 'Weichen, Signale und Gleise stammen aus den Elementen der App. Längen und Kilometer sind Werte aus den Unterlagen (Streckenband, Signalübersicht, Laborkonzeption 1995; Hörsel zusätzlich Streckenbuch, Signaltabelle und Verschlussplan), keine Messwerte.'),
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Gleisplan'),
       b.gleisplan
         ? h('figure', { class: 'gleisplan', style: 'margin:0' }, h('a', { href: b.gleisplan, target: '_blank', rel: 'noopener' }, h('img', { src: b.gleisplan, alt: 'Gleisplan ' + b.name })), h('figcaption', { class: 'leise klein' }, 'Antippen zum Vergrößern.'))
@@ -291,7 +322,12 @@ function seiteUnterlagen() {
 function ergaenze(d, vorlage) {
   if (!d.fahrplan) d.fahrplan = { titel: '', hinweis: '' };
   if (!Array.isArray(d.fahrplaene)) d.fahrplaene = klon((vorlage && vorlage.fahrplaene) || []);
-  /* Die Seite „Das Betriebsfeld“ ist in „Bearbeiten“ nicht änderbar: immer aus daten.json, sonst verdeckt ein alter Entwurf neue Texte. */
+  /* In „Bearbeiten“ nicht änderbar und deshalb immer aus daten.json, sonst verdeckt ein alter Entwurf neue Texte:
+     die belegten Zusatzangaben im Datenblatt (stammdaten) und die Seite „Das Betriebsfeld“. Eigene Datenblatt-Zeilen bleiben im Entwurf. */
+  for (const vb of (vorlage && vorlage.betriebsstellen) || []) {
+    const b = (d.betriebsstellen || []).find((x) => x.id === vb.id);
+    if (b) b.stammdaten = klon(vb.stammdaten || []);
+  }
   if (vorlage && vorlage.anlage && vorlage.anlage.betriebsfeld) {
     if (!d.anlage) d.anlage = klon(vorlage.anlage);
     d.anlage.betriebsfeld = klon(vorlage.anlage.betriebsfeld);
