@@ -291,6 +291,11 @@ function seiteUnterlagen() {
 function ergaenze(d, vorlage) {
   if (!d.fahrplan) d.fahrplan = { titel: '', hinweis: '' };
   if (!Array.isArray(d.fahrplaene)) d.fahrplaene = klon((vorlage && vorlage.fahrplaene) || []);
+  /* Die Seite „Das Betriebsfeld“ ist in „Bearbeiten“ nicht änderbar: immer aus daten.json, sonst verdeckt ein alter Entwurf neue Texte. */
+  if (vorlage && vorlage.anlage && vorlage.anlage.betriebsfeld) {
+    if (!d.anlage) d.anlage = klon(vorlage.anlage);
+    d.anlage.betriebsfeld = klon(vorlage.anlage.betriebsfeld);
+  }
 }
 
 /* Übungsfahrpläne: je Betriebsstelle mehrere Tabellen (Zeitfenster, Verkehrstage), eine davon ist gewählt */
