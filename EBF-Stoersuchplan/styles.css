@@ -407,3 +407,17 @@ a.fp-knopf:hover { background: var(--blau-hell); }
 .zeitgleis li { position: relative; padding: 0 0 1.4rem; }
 .zeitgleis li::before { content: ""; position: absolute; left: -3.05rem; top: .3rem; width: 1.8rem; height: 1.1rem; background: #fff; border: 3px solid var(--db-rot); border-radius: 2px; }
 .zeitgleis li > b { display: block; font: 700 1.15rem var(--din); font-variant-numeric: tabular-nums; color: var(--blau); }
+/* Fahrleitungsschalter (Stand 1988), aufklappbar */
+.fl-block { margin: 1rem 0 .4rem; border: 1px solid var(--linie); background: var(--blatt); }
+.fl-block > summary { padding: .65rem .8rem; cursor: pointer; font-family: var(--din); font-weight: 600; }
+.fl-block[open] > summary { border-bottom: 1px solid var(--linie); }
+.fl-block > p, .fl-block > .tab-wrap { margin-left: .8rem; margin-right: .8rem; }
+.fl-tab { margin-bottom: .4rem; }
+.fl-tab thead th { width: auto; }
+.fl-tab tbody th { width: 4.5rem; color: var(--tinte); }
+.fl-gefahr { display: inline-block; padding: 0 .4rem; border: 1px solid #b3261e; color: #b3261e; font-weight: 600; white-space: nowrap; }@media (max-width: 520px) {
+  .fl-tab { font-size: .84rem; }
+  .fl-tab th, .fl-tab td { padding: .4rem .35rem; }
+  .fl-tab tbody th { width: 2.6rem; }
+  .fl-gefahr { padding: 0 .25rem; white-space: normal; }
+}

@@ -298,6 +298,25 @@ function datenblattZeilen(b) {
   return z.concat(b.stammdaten || [], b.datenblatt || []);
 }
 
+/* Fahrleitungsschalter laut Anweisung von 1988: aufklappbar, mit Vorbehalt (Legende fehlt) */
+function fahrleitungBlock(b) {
+  const f = b.fahrleitung;
+  if (!f || !(f.schalter || []).length) return null;
+  const zeile = (s) => h('tr', {},
+    h('th', { scope: 'row' }, s.nr),
+    h('td', {}, s.lage),
+    h('td', {}, s.grund),
+    h('td', {}, s.gefahr ? h('span', { class: 'fl-gefahr' }, 'rot markiert') : '–'));
+  return h('details', { class: 'fl-block' },
+    h('summary', {}, 'Fahrleitungsschalter · Stellwerk ' + f.stellwerk + ' · Stand 1988'),
+    h('p', { class: 'leise klein' }, 'Aus der Anweisung zur Bedienung der Fahrleitungsschalter (August 1988). Eine Legende fehlt: „schräg gezeichnet“ ist vermutlich geöffnet, das ist abgeleitet. Vor jeder Nutzung an der Anlage prüfen.'),
+    h('div', { class: 'tab-wrap' }, h('table', { class: 'fl-tab' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Schalter'), h('th', {}, 'Lage'), h('th', {}, 'Grundstellung'), h('th', {}, 'Bei Gefahr'))),
+      h('tbody', {}, f.schalter.map(zeile)))),
+    f.gruppen ? h('p', { class: 'klein' }, h('strong', {}, 'Schaltgruppen: '), f.gruppen) : null,
+    f.offen ? h('p', { class: 'klein' }, h('strong', {}, 'Noch offen: '), f.offen) : null);
+}
+
 function seiteUnterlagen() {
   const raum = raumById(zustand.raum);
   const bsts = (raum ? raum.betriebsstellen : daten.betriebsstellen.map((b) => b.id)).map(bstById).filter(Boolean);
@@ -314,6 +333,7 @@ function seiteUnterlagen() {
       b.gleisplan
         ? h('figure', { class: 'gleisplan', style: 'margin:0' }, h('a', { href: b.gleisplan, target: '_blank', rel: 'noopener' }, h('img', { src: b.gleisplan, alt: 'Gleisplan ' + b.name })), h('figcaption', { class: 'leise klein' }, 'Antippen zum Vergrößern.'))
         : leer('Noch kein Gleisplan hinterlegt.', true),
+      fahrleitungBlock(b),
       h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Übungsfahrplan'),
       fahrplanBlock(b))));
 }
@@ -326,7 +346,7 @@ function ergaenze(d, vorlage) {
      die belegten Zusatzangaben im Datenblatt (stammdaten) und die Seite „Das Betriebsfeld“. Eigene Datenblatt-Zeilen bleiben im Entwurf. */
   for (const vb of (vorlage && vorlage.betriebsstellen) || []) {
     const b = (d.betriebsstellen || []).find((x) => x.id === vb.id);
-    if (b) b.stammdaten = klon(vb.stammdaten || []);
+    if (b) { b.stammdaten = klon(vb.stammdaten || []); if (vb.fahrleitung) b.fahrleitung = klon(vb.fahrleitung); else delete b.fahrleitung; }
   }
   if (vorlage && vorlage.anlage && vorlage.anlage.betriebsfeld) {
     if (!d.anlage) d.anlage = klon(vorlage.anlage);
