@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR-Codes drucken – Störsuchplan EBF Gotha</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .qr-steuer { max-width: 42rem; }
+  .qr-bogen { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1.2rem; }
+  .qr-karte { background: #fff; border: 2px solid var(--tafel); padding: 1rem; text-align: center; break-inside: avoid; }
+  .qr-karte svg { width: 100%; max-width: 13rem; height: auto; display: block; margin: .4rem auto; }
+  .qr-karte .raum { font: 700 2rem/1 var(--din); }
+  .qr-karte .bst { font: 500 1rem var(--din); margin-top: .3rem; }
+  .qr-karte .url { font-size: .7rem; color: var(--grau); word-break: break-all; margin-top: .3rem; }
+  .qr-karte .anleitung { font-size: .85rem; margin-top: .4rem; }
+  @media print {
+    .kopf, .qr-steuer, .fuss { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .qr-bogen { grid-template-columns: repeat(2, 1fr); gap: 8mm; margin: 0; }
+    .qr-karte { padding: 6mm; }
+  }
+</style>
+</head>
+<body>
+<header class="kopf">
+  <div class="kopf-in">
+    <a class="marke" href="index.html">
+      <span class="marke-titel">Eisenbahnbetriebsfeld Gotha</span>
+      <span class="marke-sub">QR-Codes für die Räume</span>
+    </a>
+  </div>
+</header>
+<main>
+  <div class="qr-steuer">
+    <h1>QR-Codes drucken</h1>
+    <p>Jeder Raum bekommt einen QR-Code. Wer ihn scannt, landet direkt auf der Seite dieses Raums.</p>
+    <label class="feld"><span>Adresse der App (so wie sie bei GitHub Pages erreichbar ist)</span>
+      <input type="url" id="basis" placeholder="https://name.github.io/ebf-stoersuchplan/">
+    </label>
+    <p class="leise klein" id="pruefung"></p>
+    <div class="knopfreihe">
+      <button class="knopf knopf-haupt" type="button" onclick="window.print()">Drucken</button>
+      <a class="knopf" href="index.html">Zurück zur App</a>
+    </div>
+    <p class="leise klein">Drucke erst, wenn du einen Code mit dem Handy getestet hast. Ändert sich später die Adresse, müssen alle Codes neu gedruckt werden.</p>
+  </div>
+  <div class="qr-bogen" id="bogen"></div>
+</main>
+<script src="qrcode.js"></script>
+<script>
+'use strict';
+let raeume = [], bsts = [];
+const feld = document.getElementById('basis');
+const standard = location.href.replace(/qr\.html.*$/, '');
+feld.value = localStorage.getItem('ebf-qr-basis') || (location.protocol === 'https:' ? standard : '');
+
+function normalisiere(u) {
+  u = u.trim();
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u.replace(/index\.html$/, '').replace(/\/?$/, '/');
+}
+function karte(titel, unter, url) {
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  const div = document.createElement('div');
+  div.className = 'qr-karte';
+  div.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true, alt: titel });
+  const add = (cls, text) => { const e = document.createElement('div'); e.className = cls; e.textContent = text; div.append(e); };
+  div.prepend(Object.assign(document.createElement('div'), { className: 'raum', textContent: titel }));
+  add('bst', unter);
+  add('anleitung', 'Scannen bei Störungen: Plan für diesen Raum');
+  add('url', url);
+  return div;
+}
+function zeichne() {
+  const basis = normalisiere(feld.value);
+  const bogen = document.getElementById('bogen');
+  bogen.replaceChildren();
+  const hinweis = document.getElementById('pruefung');
+  if (!basis) { hinweis.textContent = 'Trage die Adresse ein, dann erscheinen die Codes.'; return; }
+  hinweis.textContent = /^https:\/\//.test(basis) ? 'Codes zeigen auf ' + basis : 'Achtung: Die Adresse beginnt nicht mit https://. Der Offline-Modus funktioniert dann nicht.';
+  localStorage.setItem('ebf-qr-basis', feld.value.trim());
+  for (const r of raeume) {
+    const namen = r.betriebsstellen.map((id) => (bsts.find((b) => b.id === id) || {}).name || id).join(', ');
+    bogen.append(karte(r.name, namen, basis + '?raum=' + encodeURIComponent(r.id)));
+  }
+  bogen.append(karte('Übersicht', 'Alle Räume', basis));
+}
+feld.addEventListener('input', zeichne);
+fetch('daten.json', { cache: 'no-store' }).then((a) => a.json()).then((d) => {
+  raeume = d.raeume; bsts = d.betriebsstellen; zeichne();
+}).catch(() => { document.getElementById('pruefung').textContent = 'daten.json konnte nicht geladen werden.'; });
+</script>
+</body>
+</html>

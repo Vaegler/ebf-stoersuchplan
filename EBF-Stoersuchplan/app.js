@@ -1,0 +1,603 @@
+/* Störsuchplan Eisenbahnbetriebsfeld Gotha
+   Statische Web-App: liest daten.json, Bearbeitung als Entwurf im Browser,
+   Speichern über Export einer neuen daten.json. Keine Server, keine Fremdanbieter. */
+'use strict';
+
+const ENTWURF_KEY = 'ebf-entwurf';
+const BETRIEBSART_KEY = 'ebf-betriebsart';
+const ELEMENTTYPEN = ['Gleisabschnitt', 'Weiche', 'Signal', 'Gleissperre', 'Bahnübergang', 'Streckenblock', 'Stelltisch / Stellwerk', 'Stromversorgung', 'Sonstiges'];
+const REITER = [
+  { id: 'raum', name: 'Raum & Stellwerk' },
+  { id: 'unterlagen', name: 'Datenblätter & Pläne' },
+  { id: 'stoersuche', name: 'Störsuche' },
+  { id: 'bearbeiten', name: 'Bearbeiten' }
+];
+
+let basis = null;        // Stand von daten.json auf dem Server
+let daten = null;        // was angezeigt wird (Entwurf oder Basis)
+let entwurf = null;      // { gespeichert, daten } oder null
+const zustand = { raum: null, reiter: 'raum', bst: null, typ: '', element: '', stoerung: '', suche: '' };
+const offen = new Set(); // geöffnete Abschnitte im Bearbeiten-Reiter
+
+/* ---------- Hilfen ---------- */
+function h(tag, attrs, ...kinder) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'value' || k === 'checked' || k === 'selected') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kind of kinder.flat(Infinity)) {
+    if (kind === null || kind === undefined || kind === false) continue;
+    el.append(kind instanceof Node ? kind : document.createTextNode(String(kind)));
+  }
+  return el;
+}
+const $ = (sel) => document.querySelector(sel);
+const klon = (o) => JSON.parse(JSON.stringify(o));
+const neueId = (p) => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const heute = () => new Date().toISOString().slice(0, 10);
+const datumDe = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); };
+
+const bstById = (id) => daten.betriebsstellen.find((b) => b.id === id);
+const raumById = (id) => daten.raeume.find((r) => r.id === id);
+const raumVonBst = (bstId) => daten.raeume.find((r) => r.betriebsstellen.includes(bstId));
+const elementById = (id) => daten.elemente.find((e) => e.id === id);
+const klappeByNr = (nr) => daten.klappen.find((k) => k.nr === nr);
+
+function leer(text, mitLink) {
+  return h('p', { class: 'leer' }, text, mitLink ? [' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); wechsleReiter('bearbeiten'); } }, 'Jetzt eintragen')] : null);
+}
+
+/* ---------- Betriebsart ---------- */
+function ladeBetriebsart() {
+  const std = {};
+  for (const g of daten.betriebsarten) std[g.id] = g.optionen[0].id;
+  try { return Object.assign(std, JSON.parse(localStorage.getItem(BETRIEBSART_KEY)) || {}); } catch { return std; }
+}
+let betriebsart = {};
+
+/* ---------- URL ---------- */
+function leseUrl() {
+  const p = new URLSearchParams(location.search);
+  zustand.raum = p.get('raum');
+  const r = p.get('reiter');
+  zustand.reiter = REITER.some((x) => x.id === r) ? r : 'raum';
+  zustand.bst = p.get('bst');
+}
+function schreibeUrl() {
+  const p = new URLSearchParams();
+  if (zustand.raum) p.set('raum', zustand.raum);
+  if (zustand.reiter !== 'raum') p.set('reiter', zustand.reiter);
+  if (zustand.reiter === 'stoersuche' && zustand.bst) p.set('bst', zustand.bst);
+  const q = p.toString();
+  history.replaceState(null, '', q ? '?' + q : location.pathname);
+}
+
+/* ---------- Laden ---------- */
+async function start() {
+  leseUrl();
+  try { entwurf = JSON.parse(localStorage.getItem(ENTWURF_KEY)); } catch { entwurf = null; }
+  try {
+    const antwort = await fetch('daten.json', { cache: 'no-store' });
+    if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+    basis = await antwort.json();
+  } catch (fehler) {
+    if (!entwurf) {
+      $('#inhalt').replaceChildren(h('div', { class: 'leer' },
+        h('p', {}, 'Die Datei daten.json konnte nicht geladen werden (' + fehler.message + ').'),
+        h('p', {}, 'Prüfe die Verbindung und lade die Seite neu. Lokal geöffnet (file://) funktioniert die App nicht, sie braucht einen Webserver wie GitHub Pages.')));
+      return;
+    }
+    basis = klon(entwurf.daten);
+  }
+  daten = entwurf ? klon(entwurf.daten) : klon(basis);
+  betriebsart = ladeBetriebsart();
+  if (zustand.raum && raumById(zustand.raum) && !zustand.bst) zustand.bst = raumById(zustand.raum).betriebsstellen[0];
+  baueKopf();
+  render();
+  window.addEventListener('online', renderHinweise);
+  window.addEventListener('offline', renderHinweise);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+/* ---------- Kopf, Reiter, Hinweise ---------- */
+function baueKopf() {
+  const wahl = $('#raumwahl');
+  wahl.replaceChildren(
+    h('option', { value: '' }, 'Übersicht'),
+    ...daten.raeume.map((r) => h('option', { value: r.id }, r.name + ': ' + r.betriebsstellen.map((b) => bstById(b)?.kuerzel || b).join(', ')))
+  );
+  wahl.value = raumById(zustand.raum) ? zustand.raum : '';
+  wahl.onchange = () => {
+    zustand.raum = wahl.value || null;
+    zustand.bst = zustand.raum ? raumById(zustand.raum).betriebsstellen[0] : null;
+    zustand.typ = zustand.element = zustand.stoerung = '';
+    render();
+  };
+  const nav = $('#reiter');
+  nav.replaceChildren(...REITER.map((r) => h('button', {
+    type: 'button', role: 'tab', id: 'tab-' + r.id, 'aria-controls': 'inhalt',
+    onclick: () => wechsleReiter(r.id)
+  }, r.name)));
+}
+function wechsleReiter(id) {
+  zustand.reiter = id;
+  render();
+  $('#inhalt').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function renderHinweise() {
+  const box = $('#hinweise');
+  box.replaceChildren();
+  if (entwurf) {
+    box.append(h('div', { class: 'leiste-entwurf' }, h('div', { class: 'leiste' },
+      h('span', {}, h('strong', {}, 'Entwurf nur auf diesem Gerät'), ', zuletzt geändert ' + datumDe(entwurf.gespeichert) + '. Andere sehen die Änderungen erst, wenn die exportierte daten.json hochgeladen ist.'),
+      h('button', { class: 'knopf', type: 'button', onclick: exportiere }, 'daten.json exportieren')
+    )));
+  }
+  if (!navigator.onLine) {
+    box.append(h('div', { class: 'leiste-offline' }, h('div', { class: 'leiste' }, 'Offline: Du siehst den zuletzt geladenen Stand.')));
+  }
+}
+
+function render() {
+  schreibeUrl();
+  for (const r of REITER) $('#tab-' + r.id).setAttribute('aria-selected', String(r.id === zustand.reiter));
+  $('#raumwahl').value = raumById(zustand.raum) ? zustand.raum : '';
+  renderHinweise();
+  const ziel = $('#inhalt');
+  const inhalt = { raum: seiteRaum, unterlagen: seiteUnterlagen, stoersuche: seiteStoersuche, bearbeiten: seiteBearbeiten }[zustand.reiter]();
+  ziel.replaceChildren(inhalt);
+  $('#fuss').replaceChildren(
+    h('span', {}, 'Datenstand ' + (daten.meta.stand || 'unbekannt') + (entwurf ? ' (mit Entwurf)' : '')),
+    h('a', { class: 'knopf', href: 'qr.html' }, 'QR-Codes drucken')
+  );
+  document.title = (raumById(zustand.raum) ? raumById(zustand.raum).name + ' – ' : '') + 'Störsuchplan EBF Gotha';
+}
+
+/* ---------- Reiter 1: Raum & Stellwerk ---------- */
+function raumGitter(ohne) {
+  return h('ul', { class: 'raumgitter' }, daten.raeume.filter((r) => r.id !== ohne).map((r) =>
+    h('li', {}, h('a', { href: '?raum=' + encodeURIComponent(r.id), onclick: (e) => { e.preventDefault(); geheZuRaum(r.id); } },
+      h('strong', {}, r.name),
+      h('span', {}, r.betriebsstellen.map((b) => bstById(b)?.name || b).join(', '))))));
+}
+function geheZuRaum(id) {
+  zustand.raum = id;
+  zustand.bst = raumById(id).betriebsstellen[0];
+  zustand.typ = zustand.element = zustand.stoerung = '';
+  zustand.reiter = 'raum';
+  render();
+  window.scrollTo(0, 0);
+}
+
+function anlageAbschnitt(eingeklappt) {
+  const a = daten.anlage;
+  const koerper = [
+    a.historie.map((t) => h('p', { class: 'text' }, t)),
+    h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, a.kennzahlen.map((k) => h('tr', {}, h('th', { scope: 'row' }, k.feld), h('td', {}, k.wert)))))),
+    h('p', { class: 'leise klein text' }, 'Grundlage: ' + a.quellen.join('; ') + '.')
+  ];
+  if (eingeklappt) return h('details', { class: 'abschnitt' }, h('summary', {}, h('h2', { style: 'display:inline' }, 'Über das Betriebsfeld')), koerper);
+  return h('section', { class: 'abschnitt' }, h('h2', {}, 'Geschichte des Betriebsfeldes'), koerper);
+}
+
+function seiteRaum() {
+  const raum = raumById(zustand.raum);
+  if (!raum) {
+    return h('div', {},
+      zustand.raum ? h('p', { class: 'leer' }, 'Einen Raum „' + zustand.raum + '“ gibt es im Betriebsfeld nicht. Wähle deinen Raum aus der Liste.') : null,
+      h('div', { class: 'tafel' },
+        h('div', { class: 'tafel-kopf' }, h('h1', {}, daten.anlage.name)),
+        h('p', { style: 'margin:.6rem 0 0;max-width:40rem' }, daten.anlage.kurz),
+        h('p', { class: 'tafel-zusatz', style: 'margin:.6rem 0 0' }, 'In jedem Raum hängt ein QR-Code. Scanne ihn, dann öffnet sich der Plan für genau diesen Raum.')),
+      h('section', { class: 'abschnitt' }, h('h2', {}, 'Räume'), raumGitter()),
+      anlageAbschnitt(false));
+  }
+
+  const bsts = raum.betriebsstellen.map(bstById).filter(Boolean);
+  const klappen = daten.klappen.filter((k) => k.raum === raum.id);
+  return h('div', {},
+    h('div', { class: 'tafel' },
+      h('div', { class: 'tafel-kopf' },
+        h('h1', { class: 'tafel-raum' }, raum.name),
+        raum.hinweis ? h('span', { class: 'tafel-zusatz' }, raum.hinweis) : null),
+      h('div', { class: 'gleisbild', 'aria-label': 'Betriebsstellen in diesem Raum' }, h('ol', {}, bsts.map((b) =>
+        h('li', {},
+          h('a', { class: 'bst-feld', href: '#' + b.id }, b.kuerzel),
+          h('span', { class: 'stw' }, b.stellwerke.map((s) => s.name).join(', '))))))),
+    bsts.map((b) => h('section', { class: 'abschnitt', id: b.id },
+      h('div', { class: 'bst-kopf' }, h('h2', {}, b.name), h('span', { class: 'strecke' }, b.strecke === 'nebenbahn' ? 'Nebenbahn' : 'Hauptbahn')),
+      h('div', { class: 'tab-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Stellwerk'), h('th', { scope: 'col' }, 'Bauform'))),
+        h('tbody', {}, b.stellwerke.map((s) => h('tr', {}, h('td', { class: 'kennz' }, s.name), h('td', {}, s.bauform)))))),
+      h('p', { class: 'text' }, h('strong', {}, 'Streckenblock: '), b.streckenblock || 'nicht erfasst'),
+      b.historie ? h('p', { class: 'text' }, b.historie) : null,
+      h('div', { class: 'knopfreihe' },
+        h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: () => { zustand.bst = b.id; zustand.typ = zustand.element = zustand.stoerung = ''; wechsleReiter('stoersuche'); } }, 'Störung suchen in ' + b.kuerzel),
+        h('button', { class: 'knopf', type: 'button', onclick: () => wechsleReiter('unterlagen') }, 'Datenblatt und Gleisplan')))),
+    h('section', { class: 'abschnitt' },
+      h('h2', {}, 'Klappen in diesem Raum'),
+      klappen.length
+        ? h('div', { class: 'tab-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Klappe'), h('th', {}, 'Lage'))),
+            h('tbody', {}, klappen.map((k) => h('tr', {}, h('td', { class: 'kennz' }, k.nr), h('td', {}, k.lage || '–'))))))
+        : leer('Den Klappen ist noch kein Raum zugeordnet.', true)),
+    anlageAbschnitt(true),
+    h('section', { class: 'abschnitt' }, h('h2', {}, 'Andere Räume'), raumGitter(raum.id)));
+}
+
+/* ---------- Reiter 2: Datenblätter & Pläne ---------- */
+function seiteUnterlagen() {
+  const raum = raumById(zustand.raum);
+  const bsts = (raum ? raum.betriebsstellen : daten.betriebsstellen.map((b) => b.id)).map(bstById).filter(Boolean);
+  const fp = daten.fahrplan;
+  return h('div', {},
+    h('h1', { style: 'margin-bottom:.4rem' }, raum ? 'Unterlagen ' + raum.name : 'Unterlagen aller Betriebsstellen'),
+    raum ? null : h('p', { class: 'leise' }, 'Wähle oben deinen Raum, um nur die Unterlagen dort zu sehen.'),
+    bsts.map((b) => h('section', { class: 'abschnitt' },
+      h('h2', {}, b.name),
+      h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Datenblatt'),
+      b.datenblatt.length
+        ? h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, b.datenblatt.map((z) => h('tr', {}, h('th', { scope: 'row' }, z.feld), h('td', {}, z.wert))))))
+        : leer('Für ' + b.kuerzel + ' ist noch kein Datenblatt angelegt.', true),
+      h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Gleisplan'),
+      b.gleisplan
+        ? h('figure', { class: 'gleisplan', style: 'margin:0' }, h('a', { href: b.gleisplan, target: '_blank', rel: 'noopener' }, h('img', { src: b.gleisplan, alt: 'Gleisplan ' + b.name })), h('figcaption', { class: 'leise klein' }, 'Antippen zum Vergrößern.'))
+        : leer('Noch kein Gleisplan hinterlegt.', true))),
+    h('section', { class: 'abschnitt' },
+      h('h2', {}, fp.titel || 'Übungsfahrplan'),
+      fp.zuege.length
+        ? h('div', { class: 'tab-wrap' }, h('table', {},
+            h('thead', {}, h('tr', {}, ['Zug', 'von', 'ab', 'nach', 'an', 'Bemerkung'].map((s) => h('th', { scope: 'col' }, s)))),
+            h('tbody', {}, fp.zuege.map((z) => h('tr', {}, h('td', { class: 'kennz' }, z.zug), h('td', {}, z.von), h('td', {}, z.ab), h('td', {}, z.nach), h('td', {}, z.an), h('td', {}, z.bemerkung))))))
+        : leer('Es ist noch kein Übungsfahrplan eingetragen.', true)));
+}
+
+/* ---------- Reiter 3: Störsuche ---------- */
+function passtBetriebsart(stoerung, bst) {
+  if (!stoerung.betriebsart) return true;
+  return betriebsart[bst.strecke] === stoerung.betriebsart;
+}
+function auswahl(label, wert, optionen, beiAenderung, gesperrt, platzhalter) {
+  const id = 'w-' + label.replace(/\W/g, '');
+  return h('label', { for: id },
+    h('span', {}, label),
+    h('select', { id, disabled: gesperrt, onchange: (e) => beiAenderung(e.target.value) },
+      h('option', { value: '' }, platzhalter),
+      optionen.map((o) => h('option', { value: o.value, selected: o.value === wert }, o.text))));
+}
+
+function seiteStoersuche() {
+  const raum = raumById(zustand.raum);
+  if (!bstById(zustand.bst)) zustand.bst = raum ? raum.betriebsstellen[0] : '';
+  const bst = bstById(zustand.bst);
+
+  const schalter = h('div', { class: 'betriebsart' }, daten.betriebsarten.map((g) => h('fieldset', {},
+    h('legend', {}, g.name),
+    h('div', { class: 'schalter' }, g.optionen.map((o) => h('label', {},
+      h('input', { type: 'radio', name: 'ba-' + g.id, value: o.id, checked: betriebsart[g.id] === o.id,
+        onchange: () => { betriebsart[g.id] = o.id; localStorage.setItem(BETRIEBSART_KEY, JSON.stringify(betriebsart)); zustand.stoerung = ''; render(); } }),
+      h('span', {}, o.name)))))));
+
+  const eigene = raum ? raum.betriebsstellen : [];
+  const bstOptionen = [
+    ...eigene.map((id) => ({ value: id, text: bstById(id).name + ' (hier)' })),
+    ...daten.betriebsstellen.filter((b) => !eigene.includes(b.id)).map((b) => ({ value: b.id, text: b.name }))
+  ];
+  const elemente = bst ? daten.elemente.filter((e) => e.betriebsstelle === bst.id) : [];
+  const typen = ELEMENTTYPEN.filter((t) => elemente.some((e) => e.typ === t));
+  if (!typen.includes(zustand.typ)) zustand.typ = typen.length === 1 ? typen[0] : '';
+  const elOfTyp = elemente.filter((e) => e.typ === zustand.typ);
+  if (!elOfTyp.some((e) => e.id === zustand.element)) zustand.element = elOfTyp.length === 1 ? elOfTyp[0].id : '';
+  const stoerungen = bst ? daten.stoerungen.filter((s) => s.element === zustand.element && passtBetriebsart(s, bst)) : [];
+  if (!stoerungen.some((s) => s.id === zustand.stoerung)) zustand.stoerung = stoerungen.length === 1 ? stoerungen[0].id : '';
+
+  const setze = (feld) => (v) => {
+    zustand[feld] = v;
+    const reihe = ['bst', 'typ', 'element', 'stoerung'];
+    for (const f of reihe.slice(reihe.indexOf(feld) + 1)) zustand[f] = '';
+    render();
+  };
+
+  const schritt = (fertig, gesperrt, inhalt) => h('li', { class: fertig ? 'gewaehlt' : gesperrt ? 'gesperrt' : '' }, inhalt);
+  const stoerung = daten.stoerungen.find((s) => s.id === zustand.stoerung);
+
+  const trefferBox = h('div', { class: 'treffer', 'aria-live': 'polite' });
+  zeigeTreffer(trefferBox);
+  const suche = h('div', { class: 'suche' },
+    h('label', { class: 'feld', for: 'suche' }, h('span', {}, 'Direkt suchen'),
+      h('input', { type: 'search', id: 'suche', value: zustand.suche, autocomplete: 'off', placeholder: 'z. B. F004, +K050 oder Weiche 4',
+        oninput: (e) => { zustand.suche = e.target.value; zeigeTreffer(trefferBox); } })),
+    trefferBox);
+
+  return h('div', {},
+    h('h1', { style: 'margin-bottom:.8rem' }, 'Störung eingrenzen'),
+    schalter,
+    suche,
+    h('p', { class: 'leise klein', style: 'margin:.2rem 0 .8rem' }, 'Oder Schritt für Schritt auswählen:'),
+    h('ol', { class: 'schritte' },
+      schritt(!!bst, false, auswahl('Betriebsstelle', zustand.bst, bstOptionen, setze('bst'), false, 'Betriebsstelle wählen')),
+      schritt(!!zustand.typ, !bst, [
+        auswahl('Elementart', zustand.typ, typen.map((t) => ({ value: t, text: t })), setze('typ'), !bst || !typen.length, 'Elementart wählen'),
+        bst && !typen.length ? leer('Für ' + bst.kuerzel + ' sind noch keine Elemente erfasst.', true) : null]),
+      schritt(!!zustand.element, !zustand.typ, auswahl('Element', zustand.element, elOfTyp.map((e) => ({ value: e.id, text: e.name })), setze('element'), !zustand.typ, 'Element wählen')),
+      schritt(!!zustand.stoerung, !zustand.element, [
+        auswahl('Fehlerbild', zustand.stoerung, stoerungen.map((s) => ({ value: s.id, text: s.fehlerbild })), setze('stoerung'), !zustand.element || !stoerungen.length, 'Was ist zu beobachten?'),
+        zustand.element && !stoerungen.length ? leer('Für dieses Element ist in der gewählten Betriebsart noch kein Fehlerbild hinterlegt.', true) : null])),
+    stoerung ? befund(stoerung, bst) : null);
+}
+
+/* Suchfeld: findet Störungen über Sicherung, Klappe, Element, Fehlerbild, Ursache und Betriebsstelle */
+const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, '');
+function zeigeTreffer(box) {
+  const q = norm(zustand.suche);
+  box.replaceChildren();
+  if (q.length < 2) return;
+  const optionName = (id) => daten.betriebsarten.flatMap((g) => g.optionen).find((o) => o.id === id)?.name;
+
+  const stoer = daten.stoerungen.map((s) => {
+    const el = elementById(s.element);
+    if (!el) return null;
+    const bst = bstById(el.betriebsstelle);
+    const nr = s.klappe || el.klappe || '';
+    const heu = [s.fehlerbild, s.ursache, s.betriebsmittel, nr, el.name, el.typ, bst?.name, bst?.kuerzel].map(norm);
+    return heu.some((x) => x.includes(q)) ? { s, el, bst, nr } : null;
+  }).filter(Boolean).slice(0, 25);
+
+  const klappen = daten.klappen.filter((k) => norm(k.nr).includes(q)).slice(0, 10);
+
+  if (!stoer.length && !klappen.length) {
+    box.append(h('p', { class: 'leer' }, daten.stoerungen.length
+      ? 'Nichts gefunden für „' + zustand.suche.trim() + '“. Prüfe die Schreibweise oder wähle unten Schritt für Schritt.'
+      : 'Es sind noch keine Störungen erfasst, darum findet die Suche noch nichts.'));
+    return;
+  }
+
+  if (stoer.length) box.append(h('ul', { class: 'trefferliste' }, stoer.map(({ s, el, bst, nr }) => h('li', {},
+    h('button', { type: 'button', onclick: () => waehleTreffer(s, el) },
+      h('strong', {}, s.fehlerbild || 'ohne Fehlerbild'),
+      h('span', {}, [el.name, bst?.kuerzel, nr, s.betriebsmittel, s.betriebsart ? 'nur ' + optionName(s.betriebsart) : ''].filter(Boolean).join(', ')))))));
+
+  if (klappen.length) box.append(h('ul', { class: 'trefferliste' }, klappen.map((k) => {
+    const raum = raumById(k.raum);
+    const anzahl = daten.elemente.filter((e) => e.klappe === k.nr).length;
+    return h('li', {}, h('div', { class: 'treffer-klappe' },
+      h('strong', {}, 'Klappe ' + k.nr),
+      h('span', {}, [raum ? raum.name : 'Raum nicht zugeordnet', k.lage, anzahl ? anzahl + (anzahl === 1 ? ' Element' : ' Elemente') : ''].filter(Boolean).join(', '))));
+  })));
+}
+function waehleTreffer(s, el) {
+  if (s.betriebsart) {
+    const gruppe = daten.betriebsarten.find((g) => g.optionen.some((o) => o.id === s.betriebsart));
+    if (gruppe && betriebsart[gruppe.id] !== s.betriebsart) {
+      betriebsart[gruppe.id] = s.betriebsart;
+      localStorage.setItem(BETRIEBSART_KEY, JSON.stringify(betriebsart));
+    }
+  }
+  zustand.bst = el.betriebsstelle; zustand.typ = el.typ; zustand.element = el.id; zustand.stoerung = s.id;
+  zustand.suche = '';
+  render();
+  document.querySelector('.befund')?.scrollIntoView({ block: 'start' });
+}
+
+function befund(s, bst) {
+  const el = elementById(s.element);
+  const nr = s.klappe || el?.klappe || '';
+  const klappe = nr ? klappeByNr(nr) : null;
+  const klappenRaum = klappe?.raum ? raumById(klappe.raum) : null;
+  const zeilen = [
+    ['Ursache', s.ursache],
+    ['Betriebsmittel', [s.betriebsmittel, s.bemessung].filter(Boolean).join(', ')],
+    ['Element', el ? el.name + ' (' + el.typ + '), ' + bst.name : ''],
+    ['Gilt für', s.betriebsart ? daten.betriebsarten.flatMap((g) => g.optionen).find((o) => o.id === s.betriebsart)?.name : 'alle Betriebsarten']
+  ].filter(([, w]) => w);
+  return h('section', { class: 'befund', 'aria-live': 'polite' },
+    h('h2', {}, s.fehlerbild),
+    h('div', { class: 'befund-ort' },
+      nr ? h('div', {}, h('div', { class: 'leise klein' }, 'Klappe öffnen'), h('span', { class: 'klappenschild' }, nr)) : h('p', { class: 'leer' }, 'Keine Klappe zugeordnet.'),
+      klappe ? h('div', { class: 'klein', style: 'padding-top:1.2rem' }, [klappenRaum?.name, klappe.lage].filter(Boolean).join(', ')) : null),
+    h('dl', {}, zeilen.map(([k, w]) => [h('dt', {}, k), h('dd', {}, w)])),
+    s.pruefschritte?.length ? [h('h3', { style: 'margin-top:1rem' }, 'Prüfen'), h('ol', {}, s.pruefschritte.map((p) => h('li', {}, p)))] : null,
+    s.massnahme ? [h('h3', {}, 'Beheben'), h('p', { class: 'text' }, s.massnahme)] : null);
+}
+
+/* ---------- Reiter 4: Bearbeiten ---------- */
+let speicherTimer = null;
+function aenderung(sofort) {
+  entwurf = { gespeichert: new Date().toISOString(), daten };
+  clearTimeout(speicherTimer);
+  const speichern = () => {
+    try { localStorage.setItem(ENTWURF_KEY, JSON.stringify(entwurf)); }
+    catch { alert('Der Entwurf passt nicht mehr in den Browserspeicher. Meist ist ein Gleisplan zu groß: entferne ihn oder exportiere jetzt die daten.json.'); }
+    renderHinweise();
+  };
+  if (sofort) speichern(); else speicherTimer = setTimeout(speichern, 400);
+}
+function neuZeichnen() { aenderung(true); render(); }
+
+function feld(label, obj, key, art, optionen) {
+  let eingabe;
+  const beiEingabe = (e) => { obj[key] = e.target.value; aenderung(); };
+  if (art === 'textarea') eingabe = h('textarea', { oninput: beiEingabe }, obj[key] || '');
+  else if (art === 'select') eingabe = h('select', { onchange: (e) => { obj[key] = e.target.value; neuZeichnen(); } },
+    optionen.map((o) => h('option', { value: o.value, selected: (obj[key] || '') === o.value }, o.text)));
+  else eingabe = h('input', { type: 'text', value: obj[key] || '', oninput: beiEingabe });
+  return h('label', { class: 'feld' }, h('span', {}, label), eingabe);
+}
+function zeilen(liste, spalten, neu) {
+  return h('div', {},
+    h('div', { class: 'tab-wrap' }, h('table', { class: 'ed-zeilen' },
+      h('thead', {}, h('tr', {}, spalten.map((s) => h('th', { scope: 'col' }, s.label)), h('th', {}, ''))),
+      h('tbody', {}, liste.map((z, i) => h('tr', {},
+        spalten.map((s) => h('td', {}, h('input', { type: 'text', value: z[s.key] || '', 'aria-label': s.label, oninput: (e) => { z[s.key] = e.target.value; aenderung(); } }))),
+        h('td', {}, h('button', { class: 'knopf knopf-gefahr', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { liste.splice(i, 1); neuZeichnen(); } }, 'Löschen'))))))),
+    h('button', { class: 'knopf', type: 'button', onclick: () => { liste.push(neu()); neuZeichnen(); } }, 'Zeile hinzufügen'));
+}
+function aufklapp(schluessel, klasse, titel, ...inhalt) {
+  return h('details', { class: klasse, open: offen.has(schluessel), ontoggle: (e) => { e.target.open ? offen.add(schluessel) : offen.delete(schluessel); } },
+    h('summary', {}, titel), klasse === 'ed-eintrag' ? h('div', { class: 'ed-koerper' }, inhalt) : inhalt);
+}
+function loeschKnopf(text, aktion) {
+  return h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: () => { if (confirm(text)) { aktion(); neuZeichnen(); } } }, 'Eintrag löschen');
+}
+const bstOptionenAlle = () => daten.betriebsstellen.map((b) => ({ value: b.id, text: b.name }));
+
+function ladeGleisplan(bst) {
+  const datei = h('input', { type: 'file', accept: 'image/*' });
+  datei.onchange = () => {
+    const f = datei.files[0];
+    if (!f) return;
+    const bild = new Image();
+    bild.onload = () => {
+      const breite = Math.min(1600, bild.naturalWidth);
+      const hoehe = Math.round(bild.naturalHeight * breite / bild.naturalWidth);
+      const c = h('canvas', { width: breite, height: hoehe });
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, breite, hoehe);
+      ctx.drawImage(bild, 0, 0, breite, hoehe);
+      bst.gleisplan = c.toDataURL('image/jpeg', 0.82);
+      URL.revokeObjectURL(bild.src);
+      neuZeichnen();
+    };
+    bild.onerror = () => alert('Diese Datei konnte nicht als Bild gelesen werden.');
+    bild.src = URL.createObjectURL(f);
+  };
+  datei.click();
+}
+
+function seiteBearbeiten() {
+  const elFilter = zustand.edBst || '';
+  return h('div', {},
+    h('h1', {}, 'Bearbeiten'),
+    h('p', { class: 'text' }, 'Änderungen werden sofort als Entwurf in diesem Browser gespeichert. Damit alle sie sehen, exportierst du die daten.json und lädst sie bei GitHub hoch.'),
+    h('div', { class: 'knopfreihe' },
+      h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: exportiere }, 'daten.json exportieren'),
+      h('button', { class: 'knopf', type: 'button', onclick: importiere }, 'daten.json importieren'),
+      entwurf ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: verwerfe }, 'Entwurf verwerfen') : null),
+
+    aufklapp('stoer', 'ed-sektion', 'Störungen (' + daten.stoerungen.length + ')',
+      h('p', { class: 'leise text' }, 'Eine Störung gehört zu einem Element. Die Klappe übernimmt sie vom Element, außer du trägst hier eine andere ein.'),
+      daten.elemente.length ? null : h('p', { class: 'leer' }, 'Lege zuerst unter „Elemente“ ein Element an.'),
+      daten.stoerungen.map((s) => {
+        const el = elementById(s.element);
+        return aufklapp('s-' + s.id, 'ed-eintrag', (s.fehlerbild || 'Neue Störung') + (el ? ', ' + el.name + ' ' + (bstById(el.betriebsstelle)?.kuerzel || '') : ''),
+          feld('Element', s, 'element', 'select', [{ value: '', text: 'Element wählen' }, ...daten.elemente.map((e) => ({ value: e.id, text: (bstById(e.betriebsstelle)?.kuerzel || '?') + ': ' + e.name }))]),
+          feld('Fehlerbild (was man beobachtet)', s, 'fehlerbild'),
+          feld('Ursache', s, 'ursache', 'textarea'),
+          feld('Betriebsmittel, z. B. -F004', s, 'betriebsmittel'),
+          feld('Bemessung, z. B. 2 A träge', s, 'bemessung'),
+          feld('Abweichende Klappe, z. B. +K012', s, 'klappe'),
+          feld('Gilt nur in Betriebsart', s, 'betriebsart', 'select', [{ value: '', text: 'alle Betriebsarten' }, ...daten.betriebsarten.flatMap((g) => g.optionen.map((o) => ({ value: o.id, text: g.name + ': ' + o.name })))]),
+          h('label', { class: 'feld' }, h('span', {}, 'Prüfschritte, einer pro Zeile'),
+            h('textarea', { oninput: (e) => { s.pruefschritte = e.target.value.split('\n').map((t) => t.trim()).filter(Boolean); aenderung(); } }, (s.pruefschritte || []).join('\n'))),
+          feld('Beheben', s, 'massnahme', 'textarea'),
+          loeschKnopf('Diese Störung löschen?', () => daten.stoerungen.splice(daten.stoerungen.indexOf(s), 1)));
+      }),
+      daten.elemente.length ? h('button', { class: 'knopf', type: 'button', onclick: () => {
+        const s = { id: neueId('s'), element: '', fehlerbild: '', ursache: '', betriebsmittel: '', bemessung: '', klappe: '', betriebsart: '', pruefschritte: [], massnahme: '' };
+        daten.stoerungen.push(s); offen.add('s-' + s.id); neuZeichnen();
+      } }, 'Störung hinzufügen') : null),
+
+    aufklapp('elem', 'ed-sektion', 'Elemente (' + daten.elemente.length + ')',
+      h('p', { class: 'leise text' }, 'Elemente sind Gleisabschnitte, Weichen, Signale usw. einer Betriebsstelle, jeweils mit der Klappe, hinter der ihre Technik liegt.'),
+      h('label', { class: 'feld ed-filter' }, h('span', {}, 'Nur Betriebsstelle'),
+        h('select', { onchange: (e) => { zustand.edBst = e.target.value; render(); } },
+          h('option', { value: '' }, 'alle'), bstOptionenAlle().map((o) => h('option', { value: o.value, selected: o.value === elFilter }, o.text)))),
+      daten.elemente.filter((e) => !elFilter || e.betriebsstelle === elFilter).map((e) =>
+        aufklapp('e-' + e.id, 'ed-eintrag', (e.name || 'Neues Element') + ', ' + (bstById(e.betriebsstelle)?.kuerzel || '?') + (e.klappe ? ', ' + e.klappe : ''),
+          feld('Betriebsstelle', e, 'betriebsstelle', 'select', bstOptionenAlle()),
+          feld('Elementart', e, 'typ', 'select', ELEMENTTYPEN.map((t) => ({ value: t, text: t }))),
+          feld('Bezeichnung, z. B. Weiche 4 oder Gleis 2', e, 'name'),
+          feld('Klappe, z. B. +K012', e, 'klappe'),
+          loeschKnopf('Dieses Element löschen? Seine Störungen bleiben ohne Element zurück.', () => daten.elemente.splice(daten.elemente.indexOf(e), 1)))),
+      h('button', { class: 'knopf', type: 'button', onclick: () => {
+        const e = { id: neueId('e'), betriebsstelle: elFilter || zustand.bst || daten.betriebsstellen[0].id, typ: ELEMENTTYPEN[0], name: '', klappe: '' };
+        daten.elemente.push(e); offen.add('e-' + e.id); neuZeichnen();
+      } }, 'Element hinzufügen')),
+
+    aufklapp('klap', 'ed-sektion', 'Klappen (' + daten.klappen.length + ')',
+      h('p', { class: 'leise text' }, 'Die Zählung beginnt in Raum 1 auf Höhe des Dispatcherraums.'),
+      daten.klappen.length ? null : h('button', { class: 'knopf', type: 'button', onclick: () => {
+        for (let i = 1; i <= 101; i++) daten.klappen.push({ nr: '+K' + String(i).padStart(3, '0'), raum: '', lage: '' });
+        neuZeichnen();
+      } }, 'Klappen +K001 bis +K101 anlegen'),
+      daten.klappen.length ? h('div', { class: 'tab-wrap' }, h('table', { class: 'ed-zeilen' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Klappe'), h('th', {}, 'Raum'), h('th', {}, 'Lage'))),
+        h('tbody', {}, daten.klappen.map((k) => h('tr', {},
+          h('td', { class: 'kennz' }, k.nr),
+          h('td', {}, h('select', { 'aria-label': 'Raum von ' + k.nr, onchange: (e) => { k.raum = e.target.value; aenderung(); } },
+            h('option', { value: '' }, '–'), daten.raeume.map((r) => h('option', { value: r.id, selected: k.raum === r.id }, r.name)))),
+          h('td', {}, h('input', { type: 'text', value: k.lage || '', 'aria-label': 'Lage von ' + k.nr, oninput: (e) => { k.lage = e.target.value; aenderung(); } }))))))) : null),
+
+    aufklapp('bst', 'ed-sektion', 'Betriebsstellen und Datenblätter',
+      daten.betriebsstellen.map((b) => aufklapp('b-' + b.id, 'ed-eintrag', b.name,
+        feld('Name', b, 'name'),
+        feld('Kürzel', b, 'kuerzel'),
+        feld('Strecke', b, 'strecke', 'select', [{ value: 'hauptbahn', text: 'Hauptbahn' }, { value: 'nebenbahn', text: 'Nebenbahn' }]),
+        h('h3', {}, 'Stellwerke'), zeilen(b.stellwerke, [{ key: 'name', label: 'Name' }, { key: 'bauform', label: 'Bauform' }], () => ({ name: '', bauform: '' })),
+        feld('Streckenblock', b, 'streckenblock', 'textarea'),
+        feld('Geschichte', b, 'historie', 'textarea'),
+        h('h3', {}, 'Datenblatt'), zeilen(b.datenblatt, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' })),
+        h('h3', { style: 'margin-top:1rem' }, 'Gleisplan'),
+        b.gleisplan ? h('img', { src: b.gleisplan, alt: 'Gleisplan ' + b.name, style: 'max-width:100%;max-height:14rem;border:1px solid var(--linie)' }) : null,
+        h('div', { class: 'knopfreihe' },
+          h('button', { class: 'knopf', type: 'button', onclick: () => ladeGleisplan(b) }, b.gleisplan ? 'Anderes Bild wählen' : 'Bild hochladen'),
+          b.gleisplan ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: () => { b.gleisplan = null; neuZeichnen(); } }, 'Bild entfernen') : null),
+        h('p', { class: 'leise klein' }, 'Das Bild wird auf 1600 Pixel Breite verkleinert und in der daten.json gespeichert.')))),
+
+    aufklapp('raeume', 'ed-sektion', 'Räume',
+      daten.raeume.map((r) => aufklapp('r-' + r.id, 'ed-eintrag', r.name,
+        feld('Hinweis', r, 'hinweis'),
+        h('div', { class: 'feld' }, h('span', { class: 'leise' }, 'Betriebsstellen in diesem Raum'),
+          h('div', { class: 'ed-multi' }, daten.betriebsstellen.map((b) => h('label', {},
+            h('input', { type: 'checkbox', checked: r.betriebsstellen.includes(b.id), onchange: (e) => {
+              if (e.target.checked) r.betriebsstellen.push(b.id); else r.betriebsstellen.splice(r.betriebsstellen.indexOf(b.id), 1);
+              baueKopf(); neuZeichnen();
+            } }), b.name))))))),
+
+    aufklapp('fahrplan', 'ed-sektion', 'Übungsfahrplan (' + daten.fahrplan.zuege.length + ' Züge)',
+      feld('Titel', daten.fahrplan, 'titel'),
+      zeilen(daten.fahrplan.zuege, [{ key: 'zug', label: 'Zug' }, { key: 'von', label: 'von' }, { key: 'ab', label: 'ab' }, { key: 'nach', label: 'nach' }, { key: 'an', label: 'an' }, { key: 'bemerkung', label: 'Bemerkung' }],
+        () => ({ zug: '', von: '', ab: '', nach: '', an: '', bemerkung: '' }))),
+
+    aufklapp('anlage', 'ed-sektion', 'Über das Betriebsfeld',
+      feld('Kurzbeschreibung', daten.anlage, 'kurz', 'textarea'),
+      h('label', { class: 'feld' }, h('span', {}, 'Geschichte, Absätze durch eine Leerzeile trennen'),
+        h('textarea', { style: 'min-height:12rem', oninput: (e) => { daten.anlage.historie = e.target.value.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean); aenderung(); } }, daten.anlage.historie.join('\n\n'))),
+      h('h3', {}, 'Kennzahlen'), zeilen(daten.anlage.kennzahlen, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' }))));
+}
+
+/* ---------- Export, Import, Verwerfen ---------- */
+function exportiere() {
+  const aus = klon(daten);
+  aus.meta.stand = heute();
+  aus.meta.version = (aus.meta.version || 0) + 1;
+  const blob = new Blob([JSON.stringify(aus, null, 2)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'daten.json' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function importiere() {
+  const datei = h('input', { type: 'file', accept: 'application/json,.json' });
+  datei.onchange = async () => {
+    try {
+      const neu = JSON.parse(await datei.files[0].text());
+      if (!Array.isArray(neu.raeume) || !Array.isArray(neu.betriebsstellen) || !Array.isArray(neu.stoerungen)) throw new Error('Struktur passt nicht');
+      daten = neu; zustand.typ = zustand.element = zustand.stoerung = '';
+      baueKopf(); neuZeichnen();
+    } catch (f) { alert('Diese Datei ist keine gültige daten.json des Störsuchplans (' + f.message + ').'); }
+  };
+  datei.click();
+}
+function verwerfe() {
+  if (!confirm('Entwurf verwerfen? Alle Änderungen, die nicht exportiert sind, gehen verloren.')) return;
+  localStorage.removeItem(ENTWURF_KEY);
+  entwurf = null; daten = klon(basis);
+  baueKopf(); render();
+}
+
+start();

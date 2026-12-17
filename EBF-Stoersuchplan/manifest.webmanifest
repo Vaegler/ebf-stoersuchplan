@@ -1,0 +1,13 @@
+{
+  "name": "Störsuchplan Eisenbahnbetriebsfeld Gotha",
+  "short_name": "Störsuche EBF",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eceeeb",
+  "theme_color": "#2f3b36",
+  "lang": "de",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

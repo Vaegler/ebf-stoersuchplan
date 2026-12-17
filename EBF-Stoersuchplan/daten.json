@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "titel": "Störsuchplan Eisenbahnbetriebsfeld Gotha",
+    "version": 1,
+    "stand": "2026-12-17",
+    "hinweis": "Gerüst: Räume, Betriebsstellen und Stellwerke stammen aus den Schulunterlagen. Klappen, Elemente und Störungen sind noch nicht erfasst."
+  },
+  "anlage": {
+    "name": "Eisenbahnbetriebsfeld Gotha",
+    "kurz": "Technologisches Labor Eisenbahnbetrieb der Fachschule Gotha: eine Modellbahnanlage in Spur H0, die von originalen Stellwerken gesteuert wird.",
+    "historie": [
+      "Das Betriebsfeld wurde 1966 eröffnet. Es liegt in den Räumen des ehemaligen Schlosses Friedrichsthal in Gotha.",
+      "Gebaut wurde es mit Originalstellwerken der Deutschen Reichsbahn, damit Studierende alle Vorgänge praxisecht bedienen. Die Stellwerke stehen ihrer Größe entsprechend in passenden Arbeitsräumen, und die Blockabschnitte sind annähernd so lang wie in der Praxis.",
+      "In den Arbeitsräumen liegen die Gleise des eigenen Stellwerks erhöht, damit man sie von den vorbeiführenden Streckengleisen unterscheiden kann. Nur bei den Blockstellen wurde darauf verzichtet.",
+      "Bis 1995 wurden hier weit über 10 000 Studierende ausgebildet: von der Deutschen Reichsbahn, von Anschluss-, Industrie- und Hafenbahnen sowie aus der Verwaltung."
+    ],
+    "kennzahlen": [
+      { "feld": "Eröffnung", "wert": "1966" },
+      { "feld": "Spur und Maßstab", "wert": "H0, Längenmaßstab 1 : 200" },
+      { "feld": "Hauptstrecke", "wert": "51 km" },
+      { "feld": "Nebenstrecke", "wert": "27 km, umschaltbar auf Hauptbahnbetrieb" },
+      { "feld": "Hauptbahn", "wert": "4 Bahnhöfe, 1 Abzweigstelle, 2 Blockstellen" },
+      { "feld": "Nebenbahn", "wert": "3 Bahnhöfe" },
+      { "feld": "Anlagenklappen", "wert": "101, gekennzeichnet +K001 bis +K101" }
+    ],
+    "quellen": [
+      "Laborkonzeption 1995, Kap. 1 Istanalyse und Anlage 2 Übersicht der Sicherungstechnik",
+      "Eisenbahnpraxis 9/1968, S. 311",
+      "Erinnerungen eines Erbauers zum Bau des Betriebsfeldes, Teil 1",
+      "Stellwerks-Steckbrief im Web, Bildschirmfoto vom 15.11.2026"
+    ]
+  },
+  "betriebsarten": [
+    {
+      "id": "hauptbahn",
+      "name": "Hauptbahn",
+      "optionen": [
+        { "id": "konventionell", "name": "Konventionell" },
+        { "id": "estw", "name": "ESTW" }
+      ]
+    },
+    {
+      "id": "nebenbahn",
+      "name": "Nebenbahn",
+      "optionen": [
+        { "id": "schluessel", "name": "Schlüssel, Rückmelden" },
+        { "id": "gs3", "name": "GS III Sp 68, AB 70" }
+      ]
+    }
+  ],
+  "raeume": [
+    { "id": "1", "name": "Raum 1", "betriebsstellen": ["bk-gruen"], "hinweis": "Die Zählung der Klappen beginnt in Raum 1 auf Höhe des Dispatcherraums." },
+    { "id": "2", "name": "Raum 2", "betriebsstellen": ["hoersel"], "hinweis": "Mit Dispatcherraum." },
+    { "id": "3", "name": "Raum 3", "betriebsstellen": ["carolafels"], "hinweis": "" },
+    { "id": "4", "name": "Raum 4", "betriebsstellen": ["tessin"], "hinweis": "" },
+    { "id": "5", "name": "Raum 5", "betriebsstellen": ["adorf"], "hinweis": "" },
+    { "id": "6", "name": "Raum 6", "betriebsstellen": ["langmoor", "bk-heide"], "hinweis": "" },
+    { "id": "7", "name": "Raum 7", "betriebsstellen": ["neben"], "hinweis": "" },
+    { "id": "8-9", "name": "Raum 8/9", "betriebsstellen": ["schoenhausen", "muehlbach"], "hinweis": "" }
+  ],
+  "betriebsstellen": [
+    {
+      "id": "bk-gruen", "name": "Blockstelle Grün", "kuerzel": "Bk Grün", "strecke": "hauptbahn",
+      "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
+      "streckenblock": "Streckenblockung für den Einrichtungsbetrieb (Blockendstelle).",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "hoersel", "name": "Bahnhof Hörsel", "kuerzel": "Bf Hörsel", "strecke": "hauptbahn",
+      "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Gleisbildstellwerk GS II DR mit Zugtasten" }],
+      "streckenblock": "Richtung Langmoor: einfeldriger halbautomatischer Relaisblock RB II 60. Richtung Adorf: automatischer Streckenblock, ein Gleis mit Gleiswechselbetrieb.",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "carolafels", "name": "Bahnhof Carolafels", "kuerzel": "Bf Carolafels", "strecke": "nebenbahn",
+      "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
+      "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "tessin", "name": "Abzweigstelle Tessin", "kuerzel": "Abzw Tessin", "strecke": "hauptbahn",
+      "stellwerke": [{ "name": "Stellwerk B1", "bauform": "mechanisch, Bauform Einheit" }],
+      "streckenblock": "Richtung Adorf: Einrichtungsbetrieb. Richtung Schönhausen: Zweirichtungsbetrieb. Richtung Mühlbach: kein Streckenblock (Rückmelden), umschaltbar auf AB 70.",
+      "historie": "Nach praktischem Vorbild gestaltet und eine gute Grundlage für Diskussionen über eine zweckmäßige Umgestaltung. Die damalige Bauform der Schienenkontakte ließ keine andere Weichenstraßengestaltung zu.",
+      "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "adorf", "name": "Bahnhof Adorf", "kuerzel": "Bf Adorf", "strecke": "hauptbahn",
+      "stellwerke": [
+        { "name": "Stellwerk B1", "bauform": "Gleisbildstellwerk GS II DR mit Drucktasten" },
+        { "name": "ESTW-UZ Adorf", "bauform": "BEST-Simulation" }
+      ],
+      "streckenblock": "Richtung Hörsel: automatischer Streckenblock, ein Gleis mit Gleiswechselbetrieb. Richtung Tessin: einfeldriger halbautomatischer Relaisblock RB II 60. Richtung Carolafels: kein Streckenblock (Rückmelden), umschaltbar auf AB 70.",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "langmoor", "name": "Bahnhof Langmoor", "kuerzel": "Bf Langmoor", "strecke": "hauptbahn",
+      "stellwerke": [
+        { "name": "Stellwerk W1", "bauform": "elektromechanisch, Siemens & Halske 1912" },
+        { "name": "Stellwerk B2", "bauform": "elektromechanisch, Siemens & Halske 1912" }
+      ],
+      "streckenblock": "Streckenblockung für den Einrichtungsbetrieb. W1 hat zusätzlich in Richtung Hörsel ein Anfangsfeld, B2 nur ein Endfeld.",
+      "historie": "Gestaltet nach dem Vorbild des Bahnhofs Edle Krone zwischen Dresden und Chemnitz. So verkürzt sich beim Nachschieben die Streckenbelegung durch die zurückkehrende Schiebelok.",
+      "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "bk-heide", "name": "Blockstelle Heide", "kuerzel": "Bk Heide", "strecke": "hauptbahn",
+      "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
+      "streckenblock": "Streckenblockung für den Zweirichtungsbetrieb.",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "neben", "name": "Bahnhof Neben", "kuerzel": "Bf Neben", "strecke": "nebenbahn",
+      "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselwerk Einheit oder Gleisbildstellwerk GS III Sp 68" }],
+      "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "schoenhausen", "name": "Bahnhof Schönhausen", "kuerzel": "Bf Schönhausen", "strecke": "hauptbahn",
+      "stellwerke": [
+        { "name": "Stellwerk B1", "bauform": "mechanisch, Bauform Einheit" },
+        { "name": "Stellwerk W2", "bauform": "mechanisch, Bauform Jüdel" }
+      ],
+      "streckenblock": "B1: Streckenblockung für den Zweirichtungsbetrieb. W2: Streckenblockung für den Einrichtungsbetrieb.",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    },
+    {
+      "id": "muehlbach", "name": "Bahnhof Mühlbach", "kuerzel": "Bf Mühlbach", "strecke": "nebenbahn",
+      "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
+      "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
+      "historie": "", "datenblatt": [], "gleisplan": null
+    }
+  ],
+  "klappen": [],
+  "elemente": [],
+  "stoerungen": [],
+  "fahrplan": { "titel": "", "zuege": [] }
+}
