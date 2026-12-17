@@ -4,24 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Störsuchplan – Eisenbahnbetriebsfeld Gotha</title>
-<meta name="theme-color" content="#2f3b36">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<a class="sprung" href="#inhalt">Zum Inhalt springen</a>
 <header class="kopf">
   <div class="kopf-in">
     <a class="marke" href="./index.html">
-      <span class="marke-titel">Eisenbahnbetriebsfeld Gotha</span>
-      <span class="marke-sub">Störsuchplan</span>
+      <span class="logo"><img src="fachschule-gotha-logo.jpg" width="880" height="495" alt="Fachschule Gotha"></span>
+      <span class="marke-text">
+        <span class="marke-titel">Eisenbahnbetriebsfeld Gotha</span>
+        <span class="marke-sub">Störsuchplan</span>
+      </span>
     </a>
     <label class="raumwahl">
       <span>Standort</span>
       <select id="raumwahl" aria-label="Raum wählen"></select>
     </label>
   </div>
-  <nav class="reiter" id="reiter" role="tablist" aria-label="Bereiche"></nav>
+  <nav class="reiter" id="reiter" aria-label="Bereiche"></nav>
 </header>
 <div id="hinweise"></div>
 <main id="inhalt" tabindex="-1"><p class="laden">Daten werden geladen …</p></main>

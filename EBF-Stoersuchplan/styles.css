@@ -56,7 +56,7 @@ p { margin: 0 0 .8em; }
   padding: .7rem .8rem .65rem; min-height: 2.9rem; white-space: nowrap; cursor: pointer;
   border-bottom: 4px solid transparent; opacity: .78;
 }
-.reiter button[aria-selected="true"] { opacity: 1; border-bottom-color: var(--fahrstrasse); }
+.reiter button[aria-current="page"] { opacity: 1; border-bottom-color: var(--fahrstrasse); }
 .reiter button:hover { opacity: 1; }
 
 /* ---------- Hinweisleisten ---------- */
@@ -302,3 +302,92 @@ select:focus, input:focus, textarea:focus { border-color: var(--tafel); }
 .gb-konflikt .gb-block { stroke: #000; stroke-width: 2.5; stroke-dasharray: 4 2; }
 .gb-leg-k i { border-top: 3px dashed #000 !important; }
 .bf-z .gb-block:hover, .bf-z:focus .gb-block { stroke-width: 2.5; }
+
+/* ---------- Fachschul-Design mit DB-InfraGO-Anklängen (17.12.2026) ----------
+   Weißer Kopf mit Fachschul-Logo, Blau der Fachschule für das Kopfband, Links und Tabellenköpfe.
+   Rot (angelehnt an DB InfraGO) für Hauptaktionen und die aktuelle Stelle, Anthrazit und kühles Grau für den Rest.
+   Weder Logo noch Schrift der DB. Der Befund der Störsuche bleibt dunkelrot, damit Störung und Aktion unterscheidbar sind.
+   Die Gleisbilder behalten ihre eigenen Farben. */
+:root {
+  --blau: #0757b3; --blau-mid: #1f6fcc; --blau-hell: #e3eefb; --orange: #ff6a00;
+  --db-rot: #ec0016; --db-rot-tief: #c50014; --stoerung: #8c0d18;
+  --tinte: #282d37; --grau: #646973; --linie: #d7dce1; --papier: #f0f3f5; --kopfgrau: #e6eaee;
+}
+html { scroll-padding-top: 5rem; }
+body { background: var(--papier); }
+h1, h2 { text-wrap: balance; }
+a, button, select, summary, label { touch-action: manipulation; }
+a { color: var(--blau); }
+:focus-visible { outline-color: var(--blau); }
+select:focus, input:focus, textarea:focus { border-color: var(--blau); }
+.sprung { position: absolute; left: -999px; top: .5rem; }
+.sprung:focus { left: .75rem; z-index: 30; background: #fff; color: var(--tinte); padding: .6rem .9rem; border: 2px solid var(--blau); border-radius: 4px; }
+
+.kopf { background: #fff; color: var(--tinte); border-bottom: 0; box-shadow: 0 2px 0 var(--db-rot); position: sticky; top: 0; z-index: 10; }
+.kopf-in { padding: .35rem 1rem; }
+.marke { flex-direction: row; align-items: center; gap: .9rem; }
+.marke-text { display: flex; flex-direction: column; }
+.marke-titel { font-size: 1.1rem; }
+.marke-sub { color: var(--grau); opacity: 1; }
+.logo { width: 7.4rem; height: 3.35rem; overflow: hidden; flex: none; display: block; }
+.logo img { display: block; width: 9.2rem; height: auto; max-width: none; margin: -1rem 0 0 -.98rem; }
+.raumwahl { color: var(--grau); }
+.raumwahl select { background: #fff; border: 1px solid #98a0a8; }
+.reiter button { color: var(--grau); opacity: 1; font-weight: 600; border-bottom-width: 3px; }
+.reiter button:hover { color: var(--tinte); border-bottom-color: var(--linie); }
+.reiter button[aria-current="page"] { color: var(--tinte); border-bottom-color: var(--db-rot); }
+
+/* Kopfband: die Tafel der Raumseite wird zum blauen Band über die ganze Breite */
+.tafel { background: var(--blau); border-radius: 0; margin-top: -1.25rem; padding: 1.6rem 0 1.7rem; box-shadow: 0 0 0 100vmax var(--blau); clip-path: inset(0 -100vmax); }
+.tafel-zusatz, .gleisbild .stw { opacity: 1; color: #e1ecf9; }
+.tafel .gleisbild::before { background: #fff; }
+.gleisbild .bst-feld { background: var(--blau-mid); border-color: #fff; }
+.gleisbild .bst-feld:hover { border-color: var(--orange); }
+.tafel :focus-visible { outline-color: #fff; }
+
+.raumgitter a { background: #fff; color: var(--tinte); border: 1px solid var(--linie); border-left: 5px solid var(--blau); border-radius: 4px; }
+.raumgitter a:hover { border-left-color: var(--db-rot); background: var(--blau-hell); }
+.raumgitter span { opacity: 1; color: var(--grau); }
+
+.abschnitt > h2 { color: var(--blau); }
+th { background: var(--kopfgrau); color: var(--tinte); }
+.datenblatt th { background: none; }
+.betriebsart { background: var(--kopfgrau); }
+.fp-leer { color: #7a808a; }
+.fp-zeit, .kennz, .fp-nr { font-variant-numeric: tabular-nums; }
+
+.knopf, .schalter, .fp-knopf, input[type=text], input[type=url], select, textarea { border-radius: 4px; }
+.knopf { border-color: #98a0a8; border-width: 1px; }
+.knopf:hover { border-color: var(--tinte); }
+.knopf-haupt { background: var(--db-rot); border-color: var(--db-rot); color: #fff; font-weight: 600; }
+.knopf-haupt:hover { background: var(--db-rot-tief); border-color: var(--db-rot-tief); }
+.schalter { border-color: #98a0a8; border-width: 1px; }
+.schalter input:checked + span { background: var(--blau); box-shadow: inset 0 -4px 0 var(--db-rot); }
+.schalter input:focus-visible + span { outline-color: var(--blau); }
+.fp-knopf { border-color: #98a0a8; border-width: 1px; min-height: 2.75rem; padding: .4rem .85rem; }
+.fp-knopf[aria-pressed="true"] { background: var(--blau); border-color: var(--blau); box-shadow: inset 0 -4px 0 var(--db-rot); }
+.fp-gleis { background: var(--blau); }
+.schritte > li::before { border-color: var(--blau); color: var(--blau); }
+.schritte > li.gewaehlt::before { background: var(--db-rot); border-color: var(--db-rot); color: #fff; }
+.trefferliste button:hover, .trefferliste button:focus-visible { border-left-color: var(--db-rot); background: var(--blau-hell); }
+.befund { border-left-color: var(--stoerung); }
+.befund h2 { color: var(--stoerung); }
+.bf-wrap { border-radius: 4px; }
+
+/* Fuß: dunkel, auf Inhaltsbreite ausgerichtet */
+.fuss { max-width: none; background: var(--tinte); color: var(--linie); border-top: 0; padding: 1.2rem max(1rem, calc((100% - 62rem) / 2 + 1rem)) 2.2rem; }
+.fuss a { color: #fff; }
+.fuss .knopf { background: transparent; color: #fff; border-color: #8c929c; min-height: 2.75rem; }
+.fuss .knopf:hover { background: #3a404c; border-color: #fff; }
+.fuss :focus-visible { outline-color: #fff; }
+
+/* Polish 2: Touch-Ziele der Schalter und der aufklappbaren Abschnitte auf 44 px */
+.schalter span { min-height: 2.75rem; line-height: 2.2; }
+.abschnitt > summary { padding: .65rem 0; cursor: pointer; }
+
+@media (max-width: 40rem) {
+  .kopf { position: static; }
+  .logo { width: 6.2rem; height: 2.8rem; }
+  .logo img { width: 7.7rem; margin: -.84rem 0 0 -.82rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

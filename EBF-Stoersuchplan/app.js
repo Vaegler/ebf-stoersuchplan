@@ -123,7 +123,7 @@ function baueKopf() {
   };
   const nav = $('#reiter');
   nav.replaceChildren(...REITER.map((r) => h('button', {
-    type: 'button', role: 'tab', id: 'tab-' + r.id, 'aria-controls': 'inhalt',
+    type: 'button', id: 'tab-' + r.id,
     onclick: () => wechsleReiter(r.id)
   }, r.name)));
 }
@@ -151,7 +151,7 @@ function renderHinweise() {
 
 function render() {
   schreibeUrl();
-  for (const r of REITER) $('#tab-' + r.id).setAttribute('aria-selected', String(!zustand.seite && r.id === zustand.reiter));
+  for (const r of REITER) { const b = $('#tab-' + r.id); if (!zustand.seite && r.id === zustand.reiter) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   $('#raumwahl').value = raumById(zustand.raum) ? zustand.raum : '';
   renderHinweise();
   const ziel = $('#inhalt');
@@ -386,9 +386,12 @@ const bfName = (r) => r.z.zug + ' ' + r.z.nr + (bfTeil(r) ? ' · ' + bfTageKurz(
 /* Gemeinsame Zeichnung für die Ansicht einer Betriebsstelle und die Gesamtstrecke.
    Zeit senkrecht nach unten, Betriebsstellen als senkrechte Linien (im deutschen Sprachraum üblich).
    d = { spalten, mitte (Index oder null), tA, tE, SP, titel, segs:[{r,c1,t1,c2,t2}], stubs:[{r,c,t,dir}], halte:[{r,c,t,bis}] } */
+/* Breite, die die Zeichnung auf diesem Gerät höchstens füllen soll (Inhaltsbreite der Seite) */
+const bfVerfuegbar = () => Math.min(document.documentElement.clientWidth, 992) - 62;
 function bfZeichnung(d, info) {
-  const { spalten, mitte, tA, tE, SP } = d;
+  const { spalten, mitte, tA, tE } = d;
   const X0 = 50; const XR = 50; const PPM = 8; const OBEN = 10; const KOPF = 40;
+  const SP = Math.max(d.SP, Math.floor((bfVerfuegbar() - X0 - XR) / spalten.length)); // wenige Betriebsstellen: Spalten aufweiten, bis die Breite gefüllt ist
   const breite = X0 + spalten.length * SP + XR; const hoehe = OBEN + (tE - tA) * PPM + 12;
   const cx = (i) => X0 + SP * (i + 0.5); const y = (m) => OBEN + (m - tA) * PPM;
   const name = (s) => (bstById(s) ? bstById(s).name.replace(/^\S+\s+/, '') : s);
@@ -613,7 +616,9 @@ function gleisBlock(b, tabellen) {
     for (const a of bl) for (const c of bl) if (a !== c && a.gleis === c.gleis && a.art !== 'durch' && c.art !== 'durch' && a.r.nr !== c.r.nr && a.t1 < c.t2 && c.t1 < a.t2) a.konflikt = true;
   }
   const tA = Math.floor((Math.min(...bl.map((x) => x.t1)) - 3) / 10) * 10; const tE = Math.ceil((Math.max(...bl.map((x) => x.t2)) + 3) / 10) * 10;
-  const X0 = 48; const CW = 84; const KOPF = 34; const PPM = 10; const OBEN = 8;
+  const X0 = 48; const KOPF = 34; const PPM = 10; const OBEN = 8;
+  const CW = Math.max(84, Math.floor((bfVerfuegbar() - X0 - 8) / gleise.length)); // wenige Gleise: Spalten aufweiten
+  const BH = Math.min(CW - 12, 150) / 2; // halbe Blockbreite
   const breite = X0 + gleise.length * CW + 8; const hoehe = OBEN + (tE - tA) * PPM + 10;
   const cx = (i) => X0 + CW * (i + 0.5); const y = (m) => OBEN + (m - tA) * PPM;
   const kopf = svg('svg', { width: breite, height: KOPF, viewBox: '0 0 ' + breite + ' ' + KOPF, class: 'bf-svg', 'aria-hidden': 'true' });
@@ -634,10 +639,10 @@ function gleisBlock(b, tabellen) {
     const g = svg('g', { class: bfKlasse(x.r, x.konflikt ? 'gb-konflikt' : ''), tabindex: 0, 'data-nr': x.r.nr }, svg('title', {}, bfSagt(x.r) + (x.konflikt ? ' · überschneidet sich auf diesem Gleis mit einem anderen Zug' : '')));
     const mx = cx(ci[x.gleis]); const name = x.r.z.zug + ' ' + x.r.z.nr;
     if (x.art === 'durch') {
-      g.append(svg('line', { x1: mx - 36, x2: mx + 36, y1: y(x.t1), y2: y(x.t1), class: 'gb-durch' }), svg('line', { x1: mx - 36, x2: mx + 36, y1: y(x.t1), y2: y(x.t1), class: 'bf-treffer' }), svg('text', { x: mx, y: y(x.t1) - 3, class: 'gb-dtext', 'text-anchor': 'middle' }, name + ' durch'));
+      g.append(svg('line', { x1: mx - BH, x2: mx + BH, y1: y(x.t1), y2: y(x.t1), class: 'gb-durch' }), svg('line', { x1: mx - BH, x2: mx + BH, y1: y(x.t1), y2: y(x.t1), class: 'bf-treffer' }), svg('text', { x: mx, y: y(x.t1) - 3, class: 'gb-dtext', 'text-anchor': 'middle' }, name + ' durch'));
     } else {
       const hh = Math.max(14, (x.t2 - x.t1) * PPM); const y1 = x.t1 === x.t2 ? y(x.t1) - hh / 2 : y(x.t1);
-      g.append(svg('rect', { x: mx - 36, y: y1, width: 72, height: hh, rx: 2, class: 'gb-block' }), svg('text', { x: mx, y: y1 + 10, class: 'gb-text', 'text-anchor': 'middle' }, name));
+      g.append(svg('rect', { x: mx - BH, y: y1, width: BH * 2, height: hh, rx: 2, class: 'gb-block' }), svg('text', { x: mx, y: y1 + 10, class: 'gb-text', 'text-anchor': 'middle' }, name));
       if (hh >= 26) g.append(svg('text', { x: mx, y: y1 + 21, class: 'gb-text gb-text2', 'text-anchor': 'middle' }, x.t1 === x.t2 ? hhmm(x.t1) : hhmm(x.t1) + '–' + hhmm(x.t2)));
     }
     g.addEventListener('click', () => fokus(x.r));
