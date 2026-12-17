@@ -292,3 +292,13 @@ select:focus, input:focus, textarea:focus { border-color: var(--tafel); }
   .kopf .reiter, .raumwahl, #hinweise, .fuss, .knopf, .betriebsart { display: none !important; }
   body { background: #fff; }
 }
+/* ---------- Gleisbelegung ---------- */
+.gb-block { fill: var(--z); stroke: var(--z); stroke-width: 1; }
+.gb-text { font: 600 9.5px var(--din); fill: #fff; pointer-events: none; }
+.gb-text2 { font-weight: 500; font-size: 8.5px; }
+.gb-durch { stroke: var(--z); stroke-width: 2; stroke-dasharray: 3 3; }
+.gb-dtext { font: 600 9px var(--din); fill: var(--z); paint-order: stroke; stroke: var(--blatt); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.bf-z.bf-teil .gb-block { fill-opacity: .55; }
+.gb-konflikt .gb-block { stroke: #000; stroke-width: 2.5; stroke-dasharray: 4 2; }
+.gb-leg-k i { border-top: 3px dashed #000 !important; }
+.bf-z .gb-block:hover, .bf-z:focus .gb-block { stroke-width: 2.5; }

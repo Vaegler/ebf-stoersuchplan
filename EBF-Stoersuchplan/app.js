@@ -280,8 +280,9 @@ function fahrplanBlock(b) {
   if (!tabellen.length) return leer('Für ' + b.kuerzel + ' ist noch kein Übungsfahrplan eingetragen.', true);
   const ansicht = BF_SEITEN[b.id] ? (fpAnsicht[b.id] || 'tabelle') : 'tabelle';
   const umschalter = BF_SEITEN[b.id] ? h('div', { class: 'fp-wahl fp-ansicht', role: 'group', 'aria-label': 'Ansicht wählen' },
-    [['tabelle', 'Tabelle'], ['bild', 'Bildfahrplan']].map(([k, text]) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(ansicht === k), onclick: () => { fpAnsicht[b.id] = k; render(); } }, text))) : null;
+    [['tabelle', 'Tabelle'], ['bild', 'Bildfahrplan']].concat(tabellen.some((x) => !/Mittellast/.test(x.fenster) && x.zeilen.some((z) => z.gleis)) ? [['gleis', 'Gleisbelegung']] : []).map(([k, text]) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(ansicht === k), onclick: () => { fpAnsicht[b.id] = k; render(); } }, text))) : null;
   if (ansicht === 'bild') return h('div', { class: 'fp' }, umschalter, bildBlock(b, tabellen));
+  if (ansicht === 'gleis') return h('div', { class: 'fp' }, umschalter, gleisBlock(b, tabellen));
   const t = tabellen.find((x) => x.id === fpAuswahl[b.id]) || tabellen[0];
   const durch = t.zeilen.some((z) => z.durch);
   const zeit = (v) => (v ? h('span', { class: /^(durch|\()/.test(v) ? 'fp-zeit fp-neben' : 'fp-zeit' }, v) : h('span', { class: 'fp-leer' }, '–'));
@@ -580,6 +581,77 @@ function bildfahrplan(b, t, quelle, fenster, info) {
   return { wrap: z.wrap, verbunden: segs.length, offen: offen.length, mitteX: z.cx(mitte), leer: !mz.length && bfTag != null };
 }
 
+/* ---------- Gleisbelegung: welcher Zug steht wann auf welchem Gleis ---------- */
+/* Aus den Tabellen: Halt von An bis Ab, bei nur An oder nur Ab ein kurzer Block, Durchfahrt als gestrichelte Linie. */
+const gbWahl = {};
+function gleisBlock(b, tabellen) {
+  const w = gbWahl[b.id] || (gbWahl[b.id] = {});
+  const liste = tabellen.filter((t) => !/Mittellast/.test(t.fenster) && t.zeilen.some((z) => z.gleis));
+  if (!liste.length) return leer('Für diese Betriebsstelle stehen in den Tabellen keine Gleisangaben.', true);
+  const t = liste.find((x) => x.id === w.tabelle) || liste[0];
+  const wahl = [];
+  if (liste.length > 1) wahl.push(h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Zeitfenster' }, liste.map((x) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(x === t), onclick: () => { w.tabelle = x.id; render(); } }, fpLabel(x, liste)))));
+  wahl.push(bfTagWahl());
+  const info = h('p', { class: 'bf-info leise' }, 'Block antippen für Einzelheiten.');
+  const grundtext = info.textContent;
+  const bl = []; const gesehen = new Set();
+  for (const z of bfFaehrt(t.tage) ? t.zeilen : []) {
+    if (!z.gleis || !bfFaehrt(z.tage)) continue;
+    const an = tmin(z.an); const ab = tmin(z.ab); const abK = tminK(z.ab); const du = tmin(z.durch) != null ? tmin(z.durch) : (z.an === 'durch' ? ab : null);
+    let t1 = null; let t2 = null; let art = 'halt';
+    if (du != null) { t1 = t2 = du; art = 'durch'; } else if (an != null && ab != null) { t1 = an; t2 = ab; } else if (an != null) { t1 = an; t2 = abK != null ? abK : an; } else if (ab != null) { t1 = t2 = ab; }
+    if (t1 == null) continue;
+    const key = [z.nr, z.gleis, t1, t2, z.tage].join('|'); if (gesehen.has(key)) continue; gesehen.add(key);
+    bl.push({ r: { z, nr: z.nr }, gleis: String(z.gleis), t1, t2, art });
+  }
+  // Ein einzelner Punkt, der schon als Ende (oder Anfang) eines Halts desselben Zuges auf demselben Gleis vorkommt, ist doppelt
+  for (let i = bl.length - 1; i >= 0; i--) { const p = bl[i]; if (p.art === 'halt' && p.t1 === p.t2 && bl.some((q) => q !== p && q.art === 'halt' && q.t1 !== q.t2 && q.r.nr === p.r.nr && q.gleis === p.gleis && (q.t2 === p.t1 || q.t1 === p.t1))) bl.splice(i, 1); }
+  if (!bl.length) return h('div', { class: 'bf' }, wahl, h('p', { class: 'leer' }, 'In diesem Fahrplan ist am ' + (bfTag == null ? 'gewählten Tag' : BF_TAGE_LANG[bfTag]) + ' kein Zug mit Gleisangabe eingetragen.'));
+  const gleise = [...new Set(bl.map((x) => x.gleis))].sort((a, c) => parseInt(a, 10) - parseInt(c, 10));
+  const ci = {}; gleise.forEach((g, i) => { ci[g] = i; });
+  if (bfTag != null) { // Überschneidungen auf dem selben Gleis markieren
+    for (const a of bl) for (const c of bl) if (a !== c && a.gleis === c.gleis && a.art !== 'durch' && c.art !== 'durch' && a.r.nr !== c.r.nr && a.t1 < c.t2 && c.t1 < a.t2) a.konflikt = true;
+  }
+  const tA = Math.floor((Math.min(...bl.map((x) => x.t1)) - 3) / 10) * 10; const tE = Math.ceil((Math.max(...bl.map((x) => x.t2)) + 3) / 10) * 10;
+  const X0 = 48; const CW = 84; const KOPF = 34; const PPM = 10; const OBEN = 8;
+  const breite = X0 + gleise.length * CW + 8; const hoehe = OBEN + (tE - tA) * PPM + 10;
+  const cx = (i) => X0 + CW * (i + 0.5); const y = (m) => OBEN + (m - tA) * PPM;
+  const kopf = svg('svg', { width: breite, height: KOPF, viewBox: '0 0 ' + breite + ' ' + KOPF, class: 'bf-svg', 'aria-hidden': 'true' });
+  gleise.forEach((g, i) => kopf.append(svg('text', { x: cx(i), y: 22, 'text-anchor': 'middle', class: 'bf-kopf' }, 'Gleis ' + g)));
+  const el = svg('svg', { viewBox: '0 0 ' + breite + ' ' + hoehe, width: breite, height: hoehe, class: 'bf-svg', role: 'img', 'aria-label': 'Gleisbelegung ' + b.name + ', ' + t.fenster });
+  gleise.forEach((g, i) => { if (i % 2 === 0) el.append(svg('rect', { x: X0 + CW * i, y: 0, width: CW, height: hoehe, class: 'bf-band' })); });
+  for (let m = tA; m <= tE; m += 10) {
+    const voll = m % 60 === 0;
+    el.append(svg('line', { x1: X0 - 4, x2: breite - 8, y1: y(m), y2: y(m), class: voll ? 'bf-std' : 'bf-raster' }), svg('text', { x: X0 - 8, y: y(m) + 3.5, class: voll ? 'bf-zeit bf-zeit-std' : 'bf-zeit', 'text-anchor': 'end' }, hhmm(m)));
+  }
+  const fokus = (r) => {
+    el.classList.add('bf-fokus'); el.querySelectorAll('.bf-an').forEach((x) => x.classList.remove('bf-an'));
+    el.querySelectorAll('[data-nr="' + r.nr + '"]').forEach((x) => x.classList.add('bf-an'));
+    info.textContent = bfSagt(r) + '. Leere Stelle antippen hebt die Hervorhebung auf.'; info.classList.remove('leise');
+  };
+  el.addEventListener('click', (e) => { if (e.target.closest('.bf-z')) return; el.classList.remove('bf-fokus'); el.querySelectorAll('.bf-an').forEach((x) => x.classList.remove('bf-an')); info.textContent = grundtext; info.classList.add('leise'); });
+  for (const x of bl.sort((a, c) => a.t1 - c.t1)) {
+    const g = svg('g', { class: bfKlasse(x.r, x.konflikt ? 'gb-konflikt' : ''), tabindex: 0, 'data-nr': x.r.nr }, svg('title', {}, bfSagt(x.r) + (x.konflikt ? ' · überschneidet sich auf diesem Gleis mit einem anderen Zug' : '')));
+    const mx = cx(ci[x.gleis]); const name = x.r.z.zug + ' ' + x.r.z.nr;
+    if (x.art === 'durch') {
+      g.append(svg('line', { x1: mx - 36, x2: mx + 36, y1: y(x.t1), y2: y(x.t1), class: 'gb-durch' }), svg('line', { x1: mx - 36, x2: mx + 36, y1: y(x.t1), y2: y(x.t1), class: 'bf-treffer' }), svg('text', { x: mx, y: y(x.t1) - 3, class: 'gb-dtext', 'text-anchor': 'middle' }, name + ' durch'));
+    } else {
+      const hh = Math.max(14, (x.t2 - x.t1) * PPM); const y1 = x.t1 === x.t2 ? y(x.t1) - hh / 2 : y(x.t1);
+      g.append(svg('rect', { x: mx - 36, y: y1, width: 72, height: hh, rx: 2, class: 'gb-block' }), svg('text', { x: mx, y: y1 + 10, class: 'gb-text', 'text-anchor': 'middle' }, name));
+      if (hh >= 26) g.append(svg('text', { x: mx, y: y1 + 21, class: 'gb-text gb-text2', 'text-anchor': 'middle' }, x.t1 === x.t2 ? hhmm(x.t1) : hhmm(x.t1) + '–' + hhmm(x.t2)));
+    }
+    g.addEventListener('click', () => fokus(x.r));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fokus(x.r); } });
+    el.append(g);
+  }
+  return h('div', { class: 'bf' }, wahl,
+    h('div', { class: 'bf-wrap' }, h('div', { class: 'bf-kopfzeile' }, kopf), el), info,
+    h('div', { class: 'bf-legende' },
+      h('span', { class: 'bf-ice' }, h('i', {}), 'ICE'), h('span', { class: 'bf-nv' }, h('i', {}), 'Nahverkehr'), h('span', { class: 'bf-gz' }, h('i', {}), 'Güter, Lok- und Dienstfahrten'),
+      bfTag == null ? h('span', { class: 'bf-teil' }, h('i', {}), 'nicht täglich (blasser)') : h('span', { class: 'gb-leg-k' }, h('i', {}), 'Überschneidung auf dem Gleis')),
+    h('p', { class: 'leise klein' }, bl.length + ' Einträge. Ein Block reicht von der Ankunft bis zur Abfahrt. Ein kurzer Block steht für einen Zug, bei dem die Tabelle nur Ankunft oder nur Abfahrt nennt, die gestrichelte Linie für eine Durchfahrt. ' + bfHinweisTage()
+      + (bfTag != null ? 'Überschneidungen sind rechnerisch aus den Tabellenzeiten ermittelt und kein Beleg für einen Fehler, die Tabellen enthalten teils widersprüchliche Zeiten. ' : 'Alle Verkehrstage liegen übereinander, deshalb können sich Blöcke überlagern. ') + 'Quelle: Fahrplan für Zugmeldestelle, Datei „' + (t.datei || '') + '“.'));
+}
 /* ---------- Bildfahrplan: Gesamtstrecke ---------- */
 /* Ein Ring wird aufgeschnitten: Adorf steht links und rechts. Aufenthalte erscheinen an beiden Adorf-Spalten, wo der Zug dort ankommt oder abfährt. */
 const BF_RINGE = {
