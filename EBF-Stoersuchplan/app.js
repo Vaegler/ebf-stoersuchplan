@@ -94,6 +94,7 @@ async function start() {
     basis = klon(entwurf.daten);
   }
   daten = entwurf ? klon(entwurf.daten) : klon(basis);
+  ergaenze(daten, basis);
   betriebsart = ladeBetriebsart();
   if (zustand.raum && raumById(zustand.raum) && !zustand.bst) zustand.bst = raumById(zustand.raum).betriebsstellen[0];
   baueKopf();
@@ -247,14 +248,43 @@ function seiteUnterlagen() {
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Gleisplan'),
       b.gleisplan
         ? h('figure', { class: 'gleisplan', style: 'margin:0' }, h('a', { href: b.gleisplan, target: '_blank', rel: 'noopener' }, h('img', { src: b.gleisplan, alt: 'Gleisplan ' + b.name })), h('figcaption', { class: 'leise klein' }, 'Antippen zum Vergrößern.'))
-        : leer('Noch kein Gleisplan hinterlegt.', true))),
-    h('section', { class: 'abschnitt' },
-      h('h2', {}, fp.titel || 'Übungsfahrplan'),
-      fp.zuege.length
-        ? h('div', { class: 'tab-wrap' }, h('table', {},
-            h('thead', {}, h('tr', {}, ['Zug', 'von', 'ab', 'nach', 'an', 'Bemerkung'].map((s) => h('th', { scope: 'col' }, s)))),
-            h('tbody', {}, fp.zuege.map((z) => h('tr', {}, h('td', { class: 'kennz' }, z.zug), h('td', {}, z.von), h('td', {}, z.ab), h('td', {}, z.nach), h('td', {}, z.an), h('td', {}, z.bemerkung))))))
-        : leer('Es ist noch kein Übungsfahrplan eingetragen.', true)));
+        : leer('Noch kein Gleisplan hinterlegt.', true),
+      h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Übungsfahrplan'),
+      fahrplanBlock(b))));
+}
+
+/* Ältere Entwürfe und Importe kennen die Fahrplantabellen noch nicht: aus der Basis nachtragen */
+function ergaenze(d, vorlage) {
+  if (!d.fahrplan) d.fahrplan = { titel: '', hinweis: '' };
+  if (!Array.isArray(d.fahrplaene)) d.fahrplaene = klon((vorlage && vorlage.fahrplaene) || []);
+}
+
+/* Übungsfahrpläne: je Betriebsstelle mehrere Tabellen (Zeitfenster, Verkehrstage), eine davon ist gewählt */
+const fpAuswahl = {};
+function fpLabel(t, alle) {
+  const basis = (x) => x.fenster + (x.tage ? ' · ' + x.tage : '') + (/\+QMCH/.test(x.datei || '') ? ' · mit Mühlbach' : '');
+  let s = basis(t);
+  if (alle.filter((x) => basis(x) === s).length > 1) s += ' (Stand ' + (t.datei || '').slice(0, 10) + ')';
+  return s;
+}
+function fahrplanBlock(b) {
+  const tabellen = (daten.fahrplaene || []).filter((t) => t.betriebsstelle === b.id);
+  if (!tabellen.length) return leer('Für ' + b.kuerzel + ' ist noch kein Übungsfahrplan eingetragen.', true);
+  const t = tabellen.find((x) => x.id === fpAuswahl[b.id]) || tabellen[0];
+  const durch = t.zeilen.some((z) => z.durch);
+  const zeit = (v) => (v ? h('span', { class: /^(durch|\()/.test(v) ? 'fp-zeit fp-neben' : 'fp-zeit' }, v) : h('span', { class: 'fp-leer' }, '–'));
+  const spalten = ['Zug', 'Tage'].concat(durch ? ['Durchfahrt'] : ['An', 'Ab', 'Gleis'], ['Von', 'Nach', 'Bemerkung']);
+  return h('div', { class: 'fp' },
+    h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Fahrplan von ' + b.name + ' wählen' }, tabellen.map((x) =>
+      h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(x === t), onclick: () => { fpAuswahl[b.id] = x.id; render(); } }, fpLabel(x, tabellen)))),
+    h('div', { class: 'tab-wrap' }, h('table', { class: 'fp-tab' },
+      h('thead', {}, h('tr', {}, spalten.map((s) => h('th', { scope: 'col' }, s)))),
+      h('tbody', {}, t.zeilen.map((z) => h('tr', {},
+        h('td', {}, h('span', { class: 'fp-zug' }, z.zug), ' ', h('span', { class: 'fp-nr' }, z.nr)),
+        h('td', { class: 'fp-tage' }, z.tage),
+        durch ? h('td', {}, zeit(z.durch)) : [h('td', {}, zeit(z.an)), h('td', {}, zeit(z.ab)), h('td', {}, z.gleis ? h('span', { class: 'fp-gleis' }, z.gleis) : h('span', { class: 'fp-leer' }, '–'))],
+        h('td', {}, z.von), h('td', {}, z.nach), h('td', { class: 'fp-bem' }, z.bem)))))),
+    h('p', { class: 'leise klein' }, t.zeilen.length + ' Züge. Quelle: Fahrplan für Zugmeldestelle, Datei „' + (t.datei || '') + '“. ' + (daten.fahrplan.hinweis || '')));
 }
 
 /* ---------- Reiter 3: Störsuche ---------- */
@@ -589,10 +619,15 @@ function seiteBearbeiten() {
               baueKopf(); neuZeichnen();
             } }), b.name))))))),
 
-    aufklapp('fahrplan', 'ed-sektion', 'Übungsfahrplan (' + daten.fahrplan.zuege.length + ' Züge)',
-      feld('Titel', daten.fahrplan, 'titel'),
-      zeilen(daten.fahrplan.zuege, [{ key: 'zug', label: 'Zug' }, { key: 'von', label: 'von' }, { key: 'ab', label: 'ab' }, { key: 'nach', label: 'nach' }, { key: 'an', label: 'an' }, { key: 'bemerkung', label: 'Bemerkung' }],
-        () => ({ zug: '', von: '', ab: '', nach: '', an: '', bemerkung: '' }))),
+    aufklapp('fahrplan', 'ed-sektion', 'Übungsfahrpläne (' + daten.fahrplaene.length + ' Tabellen)',
+      feld('Hinweis unter jeder Fahrplantabelle', daten.fahrplan, 'hinweis'),
+      daten.fahrplaene.map((t) => aufklapp('fp-' + t.id, 'ed-eintrag', (bstById(t.betriebsstelle)?.kuerzel || '?') + ': ' + t.fenster + (t.tage ? ' · ' + t.tage : '') + ' (' + t.zeilen.length + ' Züge)',
+        feld('Betriebsstelle', t, 'betriebsstelle', 'select', bstOptionenAlle()),
+        feld('Zeitfenster, z. B. 09–11 Uhr', t, 'fenster'),
+        feld('Verkehrstage dieser Tabelle, z. B. Mo + Do', t, 'tage'),
+        zeilen(t.zeilen, [{ key: 'zug', label: 'Zugart' }, { key: 'nr', label: 'Nr.' }, { key: 'tage', label: 'Tage' }, { key: 'an', label: 'An' }, { key: 'ab', label: 'Ab' }, { key: 'gleis', label: 'Gleis' }, { key: 'durch', label: 'Durchfahrt' }, { key: 'von', label: 'Von' }, { key: 'nach', label: 'Nach' }, { key: 'bem', label: 'Bemerkung' }],
+          () => ({ zug: '', nr: '', tage: '', an: '', ab: '', gleis: '', durch: '', von: '', nach: '', bem: '' })),
+        loeschKnopf('Diese Fahrplantabelle löschen?', () => daten.fahrplaene.splice(daten.fahrplaene.indexOf(t), 1))))),
 
     aufklapp('anlage', 'ed-sektion', 'Über das Betriebsfeld',
       feld('Kurzbeschreibung', daten.anlage, 'kurz', 'textarea'),
@@ -617,6 +652,7 @@ function importiere() {
     try {
       const neu = JSON.parse(await datei.files[0].text());
       if (!Array.isArray(neu.raeume) || !Array.isArray(neu.betriebsstellen) || !Array.isArray(neu.stoerungen)) throw new Error('Struktur passt nicht');
+      ergaenze(neu, basis);
       daten = neu; zustand.typ = zustand.element = zustand.stoerung = '';
       baueKopf(); neuZeichnen();
     } catch (f) { alert('Diese Datei ist keine gültige daten.json des Störsuchplans (' + f.message + ').'); }

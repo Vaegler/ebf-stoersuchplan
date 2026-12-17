@@ -215,7 +215,30 @@ select:focus, input:focus, textarea:focus { border-color: var(--tafel); }
 .fuss .knopf { font-size: .85rem; min-height: 2.3rem; }
 .laden { color: var(--grau); }
 
+/* ---------- Übungsfahrplan ---------- */
+.fp-wahl { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 .7rem; }
+.fp-knopf {
+  font: 500 .9rem var(--din); min-height: 2.4rem; padding: .3rem .75rem;
+  border: 1.5px solid var(--tafel); border-radius: 2px; background: var(--blatt); color: var(--tinte); cursor: pointer;
+}
+.fp-knopf:hover { background: #fff; }
+.fp-knopf[aria-pressed="true"] { background: var(--tafel); color: var(--gleis); box-shadow: inset 0 -4px 0 var(--fahrstrasse); }
+.fp-tab { font-size: .92rem; }
+.fp-tab thead th { white-space: nowrap; border-bottom: 2px solid var(--tafel); }
+.fp-tab tbody tr:nth-child(even) { background: #f3f5f2; }
+.fp-zug { font: 600 1rem var(--din); white-space: nowrap; }
+.fp-nr { font: 500 .95rem var(--din); color: var(--grau); }
+.fp-tage { color: var(--grau); white-space: nowrap; }
+.fp-zeit { font: 600 1rem var(--din); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fp-neben { font-weight: 500; color: var(--grau); }
+.fp-leer { color: var(--linie); }
+.fp-gleis {
+  display: inline-block; min-width: 1.7rem; padding: 0 .35rem; text-align: center;
+  font: 700 .95rem/1.5rem var(--din); background: var(--tafel); color: var(--gleis); border-radius: 2px;
+}
+.fp-bem { color: var(--grau); font-size: .88rem; min-width: 10rem; }
 @media (max-width: 40rem) {
+  .fp-tab { font-size: .85rem; } .fp-tab th, .fp-tab td { padding: .4rem .4rem; }
   h1 { font-size: 1.6rem; }
   .tafel-raum { font-size: 2.1rem; }
   .gleisbild ol { justify-content: space-between; }
