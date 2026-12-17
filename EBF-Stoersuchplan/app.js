@@ -211,7 +211,7 @@ function seiteRaum() {
           h('a', { class: 'bst-feld', href: '#' + b.id }, b.kuerzel),
           h('span', { class: 'stw' }, b.stellwerke.map((s) => s.name).join(', '))))))),
     bsts.map((b) => h('section', { class: 'abschnitt', id: b.id },
-      h('div', { class: 'bst-kopf' }, h('h2', {}, b.name), h('span', { class: 'strecke' }, b.strecke === 'nebenbahn' ? 'Nebenbahn' : 'Hauptbahn')),
+      h('div', { class: 'bst-kopf' }, h('h2', {}, b.name), h('span', { class: 'strecke' }, b.strecke === 'nebenbahn' ? 'Nebenbahn' : 'Hauptbahn'), b.ril100 ? h('span', { class: 'strecke', title: 'Kürzel nach Ril 100' }, b.ril100) : null),
       h('div', { class: 'tab-wrap' }, h('table', {},
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Stellwerk'), h('th', { scope: 'col' }, 'Bauform'))),
         h('tbody', {}, b.stellwerke.map((s) => h('tr', {}, h('td', { class: 'kennz' }, s.name), h('td', {}, s.bauform)))))),
@@ -344,7 +344,7 @@ function zeigeTreffer(box) {
     if (!el) return null;
     const bst = bstById(el.betriebsstelle);
     const nr = s.klappe || el.klappe || '';
-    const heu = [s.fehlerbild, s.ursache, s.betriebsmittel, nr, el.name, el.typ, bst?.name, bst?.kuerzel].map(norm);
+    const heu = [s.fehlerbild, s.ursache, s.betriebsmittel, nr, el.name, el.typ, bst?.name, bst?.kuerzel, bst?.ril100].map(norm);
     return heu.some((x) => x.includes(q)) ? { s, el, bst, nr } : null;
   }).filter(Boolean).slice(0, 25);
 
@@ -537,6 +537,7 @@ function seiteBearbeiten() {
       daten.betriebsstellen.map((b) => aufklapp('b-' + b.id, 'ed-eintrag', b.name,
         feld('Name', b, 'name'),
         feld('Kürzel', b, 'kuerzel'),
+        feld('Kürzel nach Ril 100, z. B. QHOE', b, 'ril100'),
         feld('Strecke', b, 'strecke', 'select', [{ value: 'hauptbahn', text: 'Hauptbahn' }, { value: 'nebenbahn', text: 'Nebenbahn' }]),
         h('h3', {}, 'Stellwerke'), zeilen(b.stellwerke, [{ key: 'name', label: 'Name' }, { key: 'bauform', label: 'Bauform' }], () => ({ name: '', bauform: '' })),
         feld('Streckenblock', b, 'streckenblock', 'textarea'),

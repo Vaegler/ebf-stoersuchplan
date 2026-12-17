@@ -60,32 +60,32 @@
   ],
   "betriebsstellen": [
     {
-      "id": "bk-gruen", "name": "Blockstelle Grün", "kuerzel": "Bk Grün", "strecke": "hauptbahn",
+      "id": "bk-gruen", "name": "Blockstelle Grün", "kuerzel": "Bk Grün", "ril100": "QGRN", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Streckenblockung für den Einrichtungsbetrieb (Blockendstelle).",
       "historie": "", "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "hoersel", "name": "Bahnhof Hörsel", "kuerzel": "Bf Hörsel", "strecke": "hauptbahn",
+      "id": "hoersel", "name": "Bahnhof Hörsel", "kuerzel": "Bf Hörsel", "ril100": "QHOE", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Gleisbildstellwerk GS II DR mit Zugtasten" }],
       "streckenblock": "Richtung Langmoor: einfeldriger halbautomatischer Relaisblock RB II 60. Richtung Adorf: automatischer Streckenblock, ein Gleis mit Gleiswechselbetrieb.",
       "historie": "", "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "carolafels", "name": "Bahnhof Carolafels", "kuerzel": "Bf Carolafels", "strecke": "nebenbahn",
+      "id": "carolafels", "name": "Bahnhof Carolafels", "kuerzel": "Bf Carolafels", "ril100": "QCA", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
       "historie": "", "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "tessin", "name": "Abzweigstelle Tessin", "kuerzel": "Abzw Tessin", "strecke": "hauptbahn",
+      "id": "tessin", "name": "Abzweigstelle Tessin", "kuerzel": "Abzw Tessin", "ril100": "QTS", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Richtung Adorf: Einrichtungsbetrieb. Richtung Schönhausen: Zweirichtungsbetrieb. Richtung Mühlbach: kein Streckenblock (Rückmelden), umschaltbar auf AB 70.",
       "historie": "Nach praktischem Vorbild gestaltet und eine gute Grundlage für Diskussionen über eine zweckmäßige Umgestaltung. Die damalige Bauform der Schienenkontakte ließ keine andere Weichenstraßengestaltung zu.",
       "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "adorf", "name": "Bahnhof Adorf", "kuerzel": "Bf Adorf", "strecke": "hauptbahn",
+      "id": "adorf", "name": "Bahnhof Adorf", "kuerzel": "Bf Adorf", "ril100": "QAD", "strecke": "hauptbahn",
       "stellwerke": [
         { "name": "Stellwerk B1", "bauform": "Gleisbildstellwerk GS II DR mit Drucktasten" },
         { "name": "ESTW-UZ Adorf", "bauform": "BEST-Simulation" }
@@ -94,7 +94,7 @@
       "historie": "", "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "langmoor", "name": "Bahnhof Langmoor", "kuerzel": "Bf Langmoor", "strecke": "hauptbahn",
+      "id": "langmoor", "name": "Bahnhof Langmoor", "kuerzel": "Bf Langmoor", "ril100": "QLMR", "strecke": "hauptbahn",
       "stellwerke": [
         { "name": "Stellwerk W1", "bauform": "elektromechanisch, Siemens & Halske 1912" },
         { "name": "Stellwerk B2", "bauform": "elektromechanisch, Siemens & Halske 1912" }
@@ -104,19 +104,19 @@
       "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "bk-heide", "name": "Blockstelle Heide", "kuerzel": "Bk Heide", "strecke": "hauptbahn",
+      "id": "bk-heide", "name": "Blockstelle Heide", "kuerzel": "Bk Heide", "ril100": "QHD", "strecke": "hauptbahn",
       "stellwerke": [{ "name": "Stellwerk", "bauform": "mechanisch, Bauform Einheit" }],
       "streckenblock": "Streckenblockung für den Zweirichtungsbetrieb.",
       "historie": "", "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "neben", "name": "Bahnhof Neben", "kuerzel": "Bf Neben", "strecke": "nebenbahn",
+      "id": "neben", "name": "Bahnhof Neben", "kuerzel": "Bf Neben", "ril100": "QNB", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselwerk Einheit oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
       "historie": "", "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "schoenhausen", "name": "Bahnhof Schönhausen", "kuerzel": "Bf Schönhausen", "strecke": "hauptbahn",
+      "id": "schoenhausen", "name": "Bahnhof Schönhausen", "kuerzel": "Bf Schönhausen", "ril100": "QSH", "strecke": "hauptbahn",
       "stellwerke": [
         { "name": "Stellwerk B1", "bauform": "mechanisch, Bauform Einheit" },
         { "name": "Stellwerk W2", "bauform": "mechanisch, Bauform Jüdel" }
@@ -125,14 +125,43 @@
       "historie": "", "datenblatt": [], "gleisplan": null
     },
     {
-      "id": "muehlbach", "name": "Bahnhof Mühlbach", "kuerzel": "Bf Mühlbach", "strecke": "nebenbahn",
+      "id": "muehlbach", "name": "Bahnhof Mühlbach", "kuerzel": "Bf Mühlbach", "ril100": "QMCH", "strecke": "nebenbahn",
       "stellwerke": [{ "name": "Stellwerk B1", "bauform": "Schlüsselbrett oder Gleisbildstellwerk GS III Sp 68" }],
       "streckenblock": "Kein Streckenblock (Rückmelden), umschaltbar auf automatischen Streckenblock AB 70.",
       "historie": "", "datenblatt": [], "gleisplan": null
     }
   ],
   "klappen": [],
-  "elemente": [],
+  "elemente": [
+    { "id": "e-hoe-gl1", "betriebsstelle": "hoersel", "typ": "Gleisabschnitt", "name": "Gleis 1", "klappe": "" },
+    { "id": "e-hoe-gl2", "betriebsstelle": "hoersel", "typ": "Gleisabschnitt", "name": "Gleis 2", "klappe": "" },
+    { "id": "e-hoe-gl3", "betriebsstelle": "hoersel", "typ": "Gleisabschnitt", "name": "Gleis 3", "klappe": "" },
+    { "id": "e-hoe-gl3a", "betriebsstelle": "hoersel", "typ": "Gleisabschnitt", "name": "Gleis 3a", "klappe": "" },
+    { "id": "e-hoe-gl3b", "betriebsstelle": "hoersel", "typ": "Gleisabschnitt", "name": "Gleis 3b", "klappe": "" },
+    { "id": "e-hoe-w1", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 1", "klappe": "" },
+    { "id": "e-hoe-w2", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 2", "klappe": "" },
+    { "id": "e-hoe-w3", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 3", "klappe": "" },
+    { "id": "e-hoe-w4", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 4", "klappe": "" },
+    { "id": "e-hoe-w5", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 5", "klappe": "" },
+    { "id": "e-hoe-w6", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 6", "klappe": "" },
+    { "id": "e-hoe-w7", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 7", "klappe": "" },
+    { "id": "e-hoe-w8", "betriebsstelle": "hoersel", "typ": "Weiche", "name": "Weiche 8", "klappe": "" },
+    { "id": "e-hoe-s11", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 11 (Einfahrsignal aus Langmoor)", "klappe": "" },
+    { "id": "e-hoe-s12", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 12 (Ausfahrsignal)", "klappe": "" },
+    { "id": "e-hoe-s13", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 13 (Ausfahrsignal)", "klappe": "" },
+    { "id": "e-hoe-s14", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 14 (Ausfahrsignal)", "klappe": "" },
+    { "id": "e-hoe-s15", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 15 (Ausfahrsignal)", "klappe": "" },
+    { "id": "e-hoe-s16", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 16 (Einfahrsignal aus Adorf)", "klappe": "" },
+    { "id": "e-hoe-s18", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Signal 18 (Einfahrsignal aus Adorf)", "klappe": "" },
+    { "id": "e-hoe-ra1I", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 1I", "klappe": "" },
+    { "id": "e-hoe-ra1II", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 1II", "klappe": "" },
+    { "id": "e-hoe-ra2I", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 2I", "klappe": "" },
+    { "id": "e-hoe-ra2II", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 2II", "klappe": "" },
+    { "id": "e-hoe-ra2III", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 2III", "klappe": "" },
+    { "id": "e-hoe-ra3I", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 3I", "klappe": "" },
+    { "id": "e-hoe-ra3II", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 3II", "klappe": "" },
+    { "id": "e-hoe-ra5", "betriebsstelle": "hoersel", "typ": "Signal", "name": "Wartezeichen 5", "klappe": "" }
+  ],
   "stoerungen": [],
   "fahrplan": { "titel": "", "zuege": [] }
 }

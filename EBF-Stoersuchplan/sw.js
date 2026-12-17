@@ -1,5 +1,5 @@
 /* Offline-Speicher: App-Dateien zuerst aus dem Cache, daten.json immer zuerst aus dem Netz. */
-const CACHE = 'ebf-stoersuche-v2';
+const CACHE = 'ebf-stoersuche-v3';
 const DATEIEN = ['./', 'index.html', 'styles.css', 'app.js', 'daten.json', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
