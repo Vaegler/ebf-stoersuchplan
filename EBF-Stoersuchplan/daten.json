@@ -23,6 +23,72 @@
       { "feld": "Nebenbahn", "wert": "3 Bahnhöfe" },
       { "feld": "Anlagenklappen", "wert": "101, gekennzeichnet +K001 bis +K101" }
     ],
+    "betriebsfeld": {
+      "zeitleiste": [
+        { "jahr": "1966", "titel": "Bau und Eröffnung", "text": "Das Betriebsfeld entstand im Erdgeschoss des ehemaligen Schlosses Friedrichsthal in Gotha, mit Originalstellwerken der Deutschen Reichsbahn. Die bewilligten Mittel mussten im Jahr 1966 verbraucht sein. Deshalb wurde die Anlage kurz vor Weihnachten amtlich eingeweiht, obwohl die Modellbahn noch nicht einwandfrei arbeitete." },
+        { "jahr": "1968", "titel": "Bericht in der Fachzeitschrift", "text": "Die Zeitschrift „Eisenbahnpraxis“ (Heft 9/1968) beschreibt Aufbau und Technik: Modellbahn in Spur H0 im Längenmaßstab 1 : 200, Stellwerke in passenden Arbeitsräumen, Blockabschnitte etwa so lang wie in der Praxis." },
+        { "jahr": "nach 1966", "titel": "Nachrüstungen (Jahre nicht überliefert)", "text": "Das Gleisbildstellwerk in Adorf, beim Bau nur als einfacher Stelltisch ausgeführt, wurde später nachgerüstet. Die Nebenbahn lässt sich wechselweise im Nebenbahnbetrieb oder als Fernsteuerstrecke mit Gleisbildtechnik fahren. Die einfachen Schaltungen der Aufbauzeit wurden durch elektronische Steuerungselemente ersetzt." },
+        { "jahr": "1986", "titel": "Kabelkanäle und Fußböden", "text": "Eine Handzeichnung von 1986 zeigt alte und neue Kabelkanäle sowie Flächen, deren Fußboden aufgeständert wird. Eingezeichnet sind ein neuer Dispatcherraum, eine neue Werkstatt und ein neuer Relaisraum." },
+        { "jahr": "1995", "titel": "Laborkonzeption", "text": "Nach 29 Jahren Betrieb hält die Laborkonzeption fest: Es wurden weit über 10 000 Studierende ausgebildet. Geplant ist ein elektronisches Stellwerk (ESTW) für den Abschnitt Hörsel bis Adorf, umschaltbar zwischen konventioneller und elektronischer Technik. Am 28. April 1995 wurde die Machbarkeit mit einem Stellwerkshersteller besprochen." },
+        { "jahr": "2006", "titel": "Rückblick des Erbauers", "text": "Der Erbauer fasst im Dezember 2006 den Bau aus der Erinnerung zusammen. Die Nutzung sei inzwischen weniger umfassend und mehr ein Vorführen und Zeigen, die Anlage habe ihren ursprünglichen Zweck aber erfüllt." },
+        { "jahr": "2026", "titel": "Heute", "text": "Ein Stellwerksverzeichnis im Web führt das Betriebsfeld als aktives Lehrstellwerk der Fachschule Gotha (Stand 15. November 2026). Zu Adorf gehört eine ESTW-Unterzentrale mit BEST-Simulation." }
+      ],
+      "eckdaten": [
+        { "feld": "Eröffnung", "wert": "1966, amtlich eingeweiht kurz vor Weihnachten" },
+        { "feld": "Standort beim Bau", "wert": "Erdgeschoss des ehemaligen Schlosses Friedrichsthal, Gotha" },
+        { "feld": "Betreiber", "wert": "Fachschule Gotha" },
+        { "feld": "Modell", "wert": "Spur H0, Längenmaßstab 1 : 200" },
+        { "feld": "Strecken (Stand 1995)", "wert": "51 km Hauptstrecke, 27 km Nebenstrecke (umschaltbar auf Hauptbahnbetrieb)" },
+        { "feld": "Betriebsstellen (Stand 1995)", "wert": "Hauptbahn: 4 Bahnhöfe, 1 Abzweigstelle, 2 Blockstellen. Nebenbahn: 3 Bahnhöfe" },
+        { "feld": "Stellwerksbauformen", "wert": "Schlüsselbrett und Schlüsselwerk, mechanisch (Einheit, Jüdel), elektromechanisch (VES 1912), Gleisbild GS II DR und GS III Sp 68, ESTW-Unterzentrale Adorf" },
+        { "feld": "Ausgebildet bis 1995", "wert": "weit über 10 000 Studierende" },
+        { "feld": "Auslastung 1994/95", "wert": "112 Stunden Laborübungen, 226 Projektarbeit, 34 Fort- und Weiterbildung, 22 Führungen und Sonstiges. Planmäßig 234 Unterrichtsstunden je Klasse Techniker Eisenbahnbetrieb" },
+        { "feld": "Anlagenklappen", "wert": "101, gekennzeichnet +K001 bis +K101" }
+      ],
+      "finanzierung": [
+        "Der Bau war keine genehmigte Investition. Er wurde aus nicht verbrauchten Mitteln amtlich genehmigter Investitionsvorhaben bezahlt.",
+        "Bewilligt wurden zunächst 500 000 DM, die Projektierung endete bei 750 000 DM. Weil das Geld nicht reichte, man aber unbedingt bauen wollte, blieben zunächst einzelne Bauzustände unfertig. Das Gleisbildstellwerk in Adorf wurde zum Beispiel auf den Stelltisch beschränkt und später nachgerüstet.",
+        "Die Schule hatte die Bauleitung, für die Finanzen war die Reichsbahndirektion Erfurt zuständig. Sie durfte Geld nur für abgeschlossene Bauleistungen anweisen. Deshalb wurden fertige Bauabschnitte etappenweise gemeldet und bezahlt.",
+        "Um Gemeinkosten zu sparen, kam man möglichst ohne Fremdleistungen aus. In einer eigens eingerichteten Werkstatt fertigten Werkmeister mit ständig 10 bis 20 freiwilligen Studierenden die Bauteile der Modellbahn-Schaltung.",
+        "Die Mittel durften nicht ins Jahr 1967 übertragen werden. Das bestimmte den Eröffnungstermin Ende 1966.",
+        "Für das elektronische Stellwerk nennt die Laborkonzeption 1995 rund 1,2 Millionen DM nach Auskunft der Projektierungsfirma. Etwa ein Drittel sollte das Land als Teilfinanzierung tragen. Für 1995 waren 400 000 DM geplant (davon 300 000 DM im Haushaltsansatz 1995 abgesichert), für 1996 weitere 300 000 DM für die Anpassung an die vorhandene Anlage."
+      ],
+      "probleme": [
+        { "titel": "Kein Geld für den Endausbau", "text": "Zwischen den bewilligten 500 000 DM und den projektierten 750 000 DM klaffte eine Lücke. Die Modellbahn musste trotzdem im Endzustand gebaut werden, weil spätere Änderungen kaum möglich schienen. Der Gleisplan musste deshalb endgültig sein." },
+        { "titel": "Material ohne Zuteilung", "text": "Weil das Vorhaben keine genehmigte Investition war, gab es keine Kontingente für bewirtschaftete Materialien. Vieles kam aus Beständen, die bei genehmigten Bauvorhaben übrig geblieben waren. Die Getriebe der Weichenantriebe fertigte nach dem Vorbild der Hochschule für Verkehrswesen Dresden ein feinmechanischer Betrieb, damit die Umstellzeiten praxisecht ausfielen." },
+        { "titel": "Denkmalschutz im Schloss", "text": "Der Einbau ins Erdgeschoss brauchte die Zustimmung des Denkmalschutzes. Stuckdecken blieben erhalten, Wanddurchbrüche waren fast nur Türerweiterungen, ausgebaute Rahmen und Verkleidungen wurden aufbewahrt. Die undichten Fenster durften durch Doppelfenster ersetzt werden, der verkommene Fußboden wurde neu gestaltet. So konnten der Modellbahnkasten fest befestigt und Kabelkanäle eingelassen werden." },
+        { "titel": "Keine Baukapazität", "text": "Bauarbeiten dieses Umfangs mussten als Investition geplant sein, nur dafür gab es Baukapazität. Mauerdurchbrüche und Fußboden machte deshalb eine nicht eingeplante Baumannschaft. Montage und Verdrahtung übernahmen zum Teil Feierabendbrigaden, die Tischlerarbeiten (Klappen) ein Rentner." },
+        { "titel": "Räume und Entfernungen", "text": "Die Betriebsstellen mussten so in die vorhandenen Räume passen, dass die Entfernungen dazwischen einigermaßen praxisnah blieben. Dafür waren zahlreiche Entwürfe nötig." },
+        { "titel": "Unerprobte Technik", "text": "Die technischen Abhängigkeiten zwischen einer Modellbahn und Originalstellwerken waren vorher nicht getestet. Alle sicherungstechnischen Abhängigkeiten sind praxisecht, nur das Aufschneiden von Weichen konnte nicht umgesetzt werden." },
+        { "titel": "Termin Ende 1966", "text": "Wegen der verfallenden Mittel stand der Eröffnungstermin fest. Bei der Einweihung lief die Modellbahn noch nicht einwandfrei. Die Studierenden, die jeden Zug begleiteten, wussten, wo sie nachhelfen mussten." }
+      ],
+      "ziele": [
+        { "titel": "Ursprüngliches Ziel (1966)", "text": "Die Studierenden sollten schnell voll einsatzfähig sein und mit den damals schwierigen Verhältnissen bei der Deutschen Reichsbahn zurechtkommen. Die Anlage zeigt deshalb möglichst viele Provisorien und komplizierte örtliche Verhältnisse und übt die Auslegung der Vorschriften unter solchen Bedingungen. Alle Vorgänge sollten praxisecht ablaufen, dafür die Originalstellwerke." },
+        { "titel": "Ausbildung (1968)", "text": "Vorgesehen war der Einsatz der Absolventen als Dienstvorsteher eines Bahnhofs, als Sachbearbeiter für Betriebsangelegenheiten oder in der Betriebstechnik. Besondere Betriebsstellen wie die Abzweigstelle Tessin und der Bahnhof Langmoor zeigen Sonderfälle der Vorschriftenauslegung." },
+        { "titel": "Nutzung im Unterricht", "text": "Jeder Direktstudent sollte mindestens einmal an jedem Stellwerk eingesetzt werden. Mit weniger als 30 Übungsstunden zeigt die Anlage nur, wie eine Eisenbahn fährt, aber nicht die vielschichtigen Unterschiede im Betriebsablauf." },
+        { "titel": "Ziel 1995", "text": "Das Labor dient der Ausbildung zum Techniker für Eisenbahnbetrieb in der Fachrichtung Verkehrstechnik. Trainiert werden hohe Sicherheitsanforderungen bei Einzel- und Teamarbeit, Problemlösungen bei verkehrstypischen Prozessen, Verantwortungsbewusstsein und die exakte Anwendung von Gesetzen und Vorschriften. Die Anlage soll technisch auf dem Stand der Praxis bleiben, deshalb das geplante elektronische Stellwerk." }
+      ],
+      "funktion": [
+        { "titel": "Modellbahn mit Originalstellwerken", "text": "Die Modellbahn in Spur H0 wird von echten Stellwerken gesteuert. Die sicherungstechnischen Abhängigkeiten zwischen Stellwerk und Modellbahn sind praxisecht." },
+        { "titel": "Räume und Gleise", "text": "Jede Betriebsstelle hat einen eigenen Arbeitsraum. Die Gleise, die zum Stellwerk des Raums gehören, liegen erhöht, damit man sie von den vorbeiführenden Streckengleisen unterscheiden kann. Nur bei den Blockstellen gibt es das nicht." },
+        { "titel": "Sicherungstechnik von einfach bis modern", "text": "Von Schlüsselbrett und Schlüsselwerk über mechanische und elektromechanische Stellwerke bis zur Relaistechnik. Die Betriebsstellen sind durch Streckenblock und Fernsprechverbindungen verbunden, so wie in einem echten Netz." },
+        { "titel": "Umschaltbar", "text": "Die Spannungen für die Abhängigkeiten werden jeder Betriebsstelle getrennt zugeführt. So lässt sich eine Betriebsstelle auf eine andere Sicherungstechnik umschalten. Die Nebenbahn läuft wahlweise als Nebenbahn oder als Hauptbahn mit Fernsteuerung. Für den Abschnitt Hörsel bis Adorf war 1995 ein elektronisches Stellwerk geplant, das zusätzlich zur konventionellen Technik nutzbar sein sollte." },
+        { "titel": "Unterlagen wie in der Praxis", "text": "Für alle Bahnhöfe und Betriebsstellen gibt es Lagepläne, Verschlusspläne, Meldepläne und Unfallunterlagen. Es gelten die Verwaltungsstrukturen und Vorschriften der Bahn." },
+        { "titel": "Stromversorgung beim Bau", "text": "Der Strom kam über eine Batterieanlage, damit Schwankungen und Ausfälle den Übungsbetrieb nicht stören. Ob das heute noch so ist, steht nicht in den Unterlagen." }
+      ],
+      "offen": [
+        "Ziele heute und Ablauf einer Übung (Interview im Januar 2027)",
+        "Was von der Planung 1995 umgesetzt wurde, was das elektronische Stellwerk tatsächlich gekostet hat und wann die Nachrüstungen stattfanden",
+        "In welcher Währung die Beträge von 1966 gemeint sind, die Quelle schreibt nur „DM“"
+      ],
+      "quellen": [
+        "Erinnerungen eines Erbauers (Bayreuth, Dezember 2006), Teil 1 bis 4",
+        "Eisenbahnpraxis 9/1968, S. 311",
+        "Laborkonzeption 1995, Kapitel 1 bis 7 und Anlage 2",
+        "Raumlage und Kabelkanäle, Handzeichnung 1986",
+        "Stellwerks-Steckbrief im Web, Bildschirmfoto vom 15.11.2026"
+      ]
+    },
     "quellen": [
       "Laborkonzeption 1995, Kap. 1 Istanalyse und Anlage 2 Übersicht der Sicherungstechnik",
       "Eisenbahnpraxis 9/1968, S. 311",

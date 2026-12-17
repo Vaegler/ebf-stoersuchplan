@@ -391,3 +391,19 @@ th { background: var(--kopfgrau); color: var(--tinte); }
   .logo img { width: 7.7rem; margin: -.84rem 0 0 -.82rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- Reiter 1: Seite „Das Betriebsfeld“ ---------- */
+a.fp-knopf { text-decoration: none; display: inline-flex; align-items: center; }
+a.fp-knopf:hover { background: var(--blau-hell); }
+.bfs-punkt { margin: 0 0 1.1rem; }
+.bfs-punkt h3, .zeitgleis h3 { margin: 0 0 .2rem; }
+.bfs h2 { scroll-margin-top: 7.5rem; }
+.zeitgleis { list-style: none; margin: .6rem 0 0; padding: 0 0 0 3.2rem; position: relative; }
+.zeitgleis::before { content: ""; position: absolute; left: .55rem; top: 0; bottom: 0; width: 1.3rem;
+  background:
+    linear-gradient(var(--grau), var(--grau)) left / 3px 100% no-repeat,
+    linear-gradient(var(--grau), var(--grau)) right / 3px 100% no-repeat,
+    repeating-linear-gradient(to bottom, #aab1b8 0 3px, transparent 3px 14px) center / 100% 100%; }
+.zeitgleis li { position: relative; padding: 0 0 1.4rem; }
+.zeitgleis li::before { content: ""; position: absolute; left: -3.05rem; top: .3rem; width: 1.8rem; height: 1.1rem; background: #fff; border: 3px solid var(--db-rot); border-radius: 2px; }
+.zeitgleis li > b { display: block; font: 700 1.15rem var(--din); font-variant-numeric: tabular-nums; color: var(--blau); }

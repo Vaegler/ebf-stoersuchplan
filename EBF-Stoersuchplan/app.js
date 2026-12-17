@@ -66,7 +66,7 @@ function leseUrl() {
   const r = p.get('reiter');
   zustand.reiter = REITER.some((x) => x.id === r) ? r : 'raum';
   zustand.bst = p.get('bst');
-  zustand.seite = p.get('seite') === 'bildfahrplan' ? 'bildfahrplan' : null;
+  zustand.seite = ['bildfahrplan', 'betriebsfeld'].includes(p.get('seite')) ? p.get('seite') : null;
 }
 function schreibeUrl() {
   const p = new URLSearchParams();
@@ -151,11 +151,11 @@ function renderHinweise() {
 
 function render() {
   schreibeUrl();
-  for (const r of REITER) { const b = $('#tab-' + r.id); if (!zustand.seite && r.id === zustand.reiter) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  for (const r of REITER) { const b = $('#tab-' + r.id); if (zustand.seite === 'betriebsfeld' ? r.id === 'raum' : !zustand.seite && r.id === zustand.reiter) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   $('#raumwahl').value = raumById(zustand.raum) ? zustand.raum : '';
   renderHinweise();
   const ziel = $('#inhalt');
-  const inhalt = zustand.seite === 'bildfahrplan' ? seiteGesamt() : { raum: seiteRaum, unterlagen: seiteUnterlagen, stoersuche: seiteStoersuche, bearbeiten: seiteBearbeiten }[zustand.reiter]();
+  const inhalt = zustand.seite === 'bildfahrplan' ? seiteGesamt() : zustand.seite === 'betriebsfeld' ? seiteBetriebsfeld() : { raum: seiteRaum, unterlagen: seiteUnterlagen, stoersuche: seiteStoersuche, bearbeiten: seiteBearbeiten }[zustand.reiter]();
   ziel.replaceChildren(inhalt);
   $('#fuss').replaceChildren(
     h('span', {}, 'Datenstand ' + (daten.meta.stand || 'unbekannt') + (entwurf ? ' (mit Entwurf)' : '')),
@@ -186,7 +186,8 @@ function anlageAbschnitt(eingeklappt) {
   const koerper = [
     a.historie.map((t) => h('p', { class: 'text' }, t)),
     h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, a.kennzahlen.map((k) => h('tr', {}, h('th', { scope: 'row' }, k.feld), h('td', {}, k.wert)))))),
-    h('p', { class: 'leise klein text' }, 'Grundlage: ' + a.quellen.join('; ') + '.')
+    h('p', { class: 'leise klein text' }, 'Grundlage: ' + a.quellen.join('; ') + '.'),
+    a.betriebsfeld ? h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeBetriebsfeld }, 'Geschichte, Finanzierung und Funktionsweise')) : null
   ];
   if (eingeklappt) return h('details', { class: 'abschnitt' }, h('summary', {}, h('h2', { style: 'display:inline' }, 'Über das Betriebsfeld')), koerper);
   return h('section', { class: 'abschnitt' }, h('h2', {}, 'Geschichte des Betriebsfeldes'), koerper);
@@ -200,7 +201,8 @@ function seiteRaum() {
       h('div', { class: 'tafel' },
         h('div', { class: 'tafel-kopf' }, h('h1', {}, daten.anlage.name)),
         h('p', { style: 'margin:.6rem 0 0;max-width:40rem' }, daten.anlage.kurz),
-        h('p', { class: 'tafel-zusatz', style: 'margin:.6rem 0 0' }, 'In jedem Raum hängt ein QR-Code. Scanne ihn, dann öffnet sich der Plan für genau diesen Raum.')),
+        h('p', { class: 'tafel-zusatz', style: 'margin:.6rem 0 0' }, 'In jedem Raum hängt ein QR-Code. Scanne ihn, dann öffnet sich der Plan für genau diesen Raum.'),
+        daten.anlage.betriebsfeld ? h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeBetriebsfeld }, 'Geschichte und Funktionsweise lesen')) : null),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Räume'), raumGitter()),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Bildfahrplan'),
         h('p', { class: 'text' }, 'Alle Betriebsstellen eines Rings in einem Zeit-Weg-Diagramm, aus den Übungsfahrplänen und dem Mittellastfahrplan.'),
@@ -239,6 +241,30 @@ function seiteRaum() {
     h('section', { class: 'abschnitt' }, h('h2', {}, 'Andere Räume'), raumGitter(raum.id)));
 }
 
+/* ---------- Reiter 1, Unterseite: Das Betriebsfeld ---------- */
+function zeigeBetriebsfeld() { zustand.seite = 'betriebsfeld'; render(); window.scrollTo(0, 0); }
+function seiteBetriebsfeld() {
+  const a = daten.anlage; const b = a.betriebsfeld;
+  const zurueck = h('p', { class: 'leise klein' }, h('a', { href: '?', onclick: (e) => { e.preventDefault(); zustand.seite = null; render(); window.scrollTo(0, 0); } }, '← Zurück zur Übersicht'));
+  if (!b) return h('div', {}, zurueck, leer('Für das Betriebsfeld sind noch keine Texte erfasst.', true));
+  const kapitel = [['eckdaten', 'Eckdaten'], ['geschichte', 'Geschichte'], ['finanzierung', 'Finanzierung'], ['probleme', 'Probleme beim Bau'], ['ziele', 'Ziele'], ['funktion', 'Funktionsweise'], ['offen', 'Noch offen']];
+  const punkte = (liste) => liste.map((x) => h('div', { class: 'bfs-punkt' }, h('h3', {}, x.titel), h('p', { class: 'text' }, x.text)));
+  const abschnitt = (id, titel, ...k) => h('section', { class: 'abschnitt', id }, h('h2', {}, titel), k);
+  return h('div', { class: 'bfs' },
+    zurueck,
+    h('h1', { style: 'margin-bottom:.4rem' }, 'Das Betriebsfeld'),
+    h('p', { class: 'text leise' }, a.kurz),
+    h('nav', { class: 'fp-wahl', 'aria-label': 'Abschnitte dieser Seite' }, kapitel.map(([id, t]) => h('a', { class: 'fp-knopf', href: '#' + id }, t))),
+    abschnitt('eckdaten', 'Eckdaten', h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, b.eckdaten.map((k) => h('tr', {}, h('th', { scope: 'row' }, k.feld), h('td', {}, k.wert))))))),
+    abschnitt('geschichte', 'Geschichte', h('ol', { class: 'zeitgleis' }, b.zeitleiste.map((z) => h('li', {}, h('b', {}, z.jahr), h('h3', {}, z.titel), h('p', { class: 'text' }, z.text))))),
+    abschnitt('finanzierung', 'Finanzierung', b.finanzierung.map((t) => h('p', { class: 'text' }, t))),
+    abschnitt('probleme', 'Probleme beim Bau', punkte(b.probleme)),
+    abschnitt('ziele', 'Ziele', punkte(b.ziele)),
+    abschnitt('funktion', 'Funktionsweise', punkte(b.funktion),
+      h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf', type: 'button', onclick: () => { zustand.seite = null; zustand.raum = null; zustand.reiter = 'unterlagen'; render(); window.scrollTo(0, 0); } }, 'Datenblätter der Betriebsstellen'))),
+    abschnitt('offen', 'Noch offen', h('p', { class: 'text' }, 'Das steht in den Unterlagen nicht oder ist noch nicht geklärt:'), h('ul', { class: 'text' }, b.offen.map((t) => h('li', {}, t)))),
+    h('p', { class: 'leise klein text' }, 'Grundlage: ' + b.quellen.join('; ') + '. Die Texte fassen die Quellen zusammen. Jahreszahlen und Beträge stehen so in den Quellen.'));
+}
 /* ---------- Reiter 2: Datenblätter & Pläne ---------- */
 function seiteUnterlagen() {
   const raum = raumById(zustand.raum);
