@@ -239,7 +239,16 @@ select:focus, input:focus, textarea:focus { border-color: var(--tafel); }
 .fp-bem { color: var(--grau); font-size: .88rem; min-width: 10rem; }
 /* ---------- Bildfahrplan ---------- */
 .fp-ansicht { margin-top: 0; }
-.bf-wrap { overflow-x: auto; border: 1.5px solid var(--tafel); background: var(--blatt); }
+.bf-wrap { overflow: auto; max-height: 78vh; border: 1.5px solid var(--tafel); background: var(--blatt); position: relative; }
+.bf-kopfzeile { position: sticky; top: 0; z-index: 2; background: var(--blatt); border-bottom: 1.5px solid var(--tafel); width: max-content; }
+.bf-band { fill: #eef1ee; }
+.bf-beschr { pointer-events: none; }
+.bf-halb { stroke: var(--linie); stroke-width: 1; }
+.bf-min-gl { font-weight: 700; fill: var(--grau); }
+.bf-haltz i { border-top-width: 6px !important; border-color: var(--tafel); }
+.bf-svg.bf-fokus .bf-z, .bf-svg.bf-fokus .bf-halt { opacity: .14; }
+.bf-svg.bf-fokus .bf-z.bf-an, .bf-svg.bf-fokus .bf-halt.bf-an { opacity: 1; }
+.bf-svg.bf-fokus .bf-z.bf-an .bf-l { stroke-width: 3.6; }
 .bf-svg { display: block; max-width: none; font-family: var(--din); }
 .bf-raster { stroke: var(--linie); stroke-width: 1; stroke-dasharray: 2 4; }
 .bf-std { stroke: var(--grau); stroke-width: 1.2; }
