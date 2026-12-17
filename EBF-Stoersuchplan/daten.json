@@ -306,7 +306,15 @@
     { "id": "e-ado-g7", "betriebsstelle": "adorf", "typ": "Gleisabschnitt", "name": "Gleis 7", "klappe": "" },
     { "id": "e-ado-g9", "betriebsstelle": "adorf", "typ": "Gleisabschnitt", "name": "Gleis 9", "klappe": "" },
     { "id": "e-ado-g11", "betriebsstelle": "adorf", "typ": "Gleisabschnitt", "name": "Gleis 11", "klappe": "" },
-    { "id": "e-ado-g13", "betriebsstelle": "adorf", "typ": "Gleisabschnitt", "name": "Gleis 13", "klappe": "" }
+    { "id": "e-ado-g13", "betriebsstelle": "adorf", "typ": "Gleisabschnitt", "name": "Gleis 13", "klappe": "" },
+    { "id": "e-ado-w1", "betriebsstelle": "adorf", "typ": "Weiche", "name": "Weiche 1", "klappe": "" },
+    { "id": "e-ado-w2", "betriebsstelle": "adorf", "typ": "Weiche", "name": "Weiche 2", "klappe": "" },
+    { "id": "e-ado-w3", "betriebsstelle": "adorf", "typ": "Weiche", "name": "Weiche 3", "klappe": "" },
+    { "id": "e-gru-sva", "betriebsstelle": "bk-gruen", "typ": "Signal", "name": "Vorsignal Va", "klappe": "" },
+    { "id": "e-gru-svb", "betriebsstelle": "bk-gruen", "typ": "Signal", "name": "Vorsignal Vb", "klappe": "" },
+    { "id": "e-gru-bue67", "betriebsstelle": "bk-gruen", "typ": "Sonstiges", "name": "Bahnübergang km 6,7 (SIMIS LC, ferngeprüft von Tessin)", "klappe": "" },
+    { "id": "e-hei-sva", "betriebsstelle": "bk-heide", "typ": "Signal", "name": "Vorsignal Va", "klappe": "" },
+    { "id": "e-hei-svb", "betriebsstelle": "bk-heide", "typ": "Signal", "name": "Vorsignal Vb", "klappe": "" }
   ],
   "vorlagen": [
       {
