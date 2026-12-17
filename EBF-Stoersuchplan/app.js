@@ -206,7 +206,7 @@ function seiteRaum() {
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Räume'), raumGitter()),
       uebersichtsplanAbschnitt(),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Bildfahrplan'),
-        h('p', { class: 'text' }, 'Alle Betriebsstellen eines Rings in einem Zeit-Weg-Diagramm, aus den Übungsfahrplänen und dem Mittellastfahrplan.'),
+        h('p', { class: 'text' }, 'Zeit und Weg in einem Diagramm, für alle Betriebsstellen eines Rings. Grundlage sind die Übungsfahrpläne und der Mittellastfahrplan.'),
         h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeGesamt }, 'Bildfahrplan Gesamtstrecke'))),
       anlageAbschnitt(false));
   }
@@ -343,7 +343,7 @@ function fahrleitungBlock(b) {
     h('td', {}, s.gefahr ? h('span', { class: 'fl-gefahr' }, 'rot markiert') : '–'));
   return h('details', { class: 'fl-block' },
     h('summary', {}, 'Fahrleitungsschalter · Stellwerk ' + f.stellwerk + ' · Stand 1988'),
-    h('p', { class: 'leise klein' }, 'Aus der Anweisung zur Bedienung der Fahrleitungsschalter (August 1988). Eine Legende fehlt: „schräg gezeichnet“ ist vermutlich geöffnet, das ist abgeleitet. Vor jeder Nutzung an der Anlage prüfen.'),
+    h('p', { class: 'leise klein' }, 'Die Tabelle stammt aus der Anweisung zur Bedienung der Fahrleitungsschalter vom August 1988. Eine Legende fehlt. „Schräg gezeichnet“ heißt vermutlich „geöffnet“, das ist aber nur abgeleitet. Prüfe die Angaben an der Anlage, bevor du danach arbeitest.'),
     h('div', { class: 'tab-wrap' }, h('table', { class: 'fl-tab' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Schalter'), h('th', {}, 'Lage'), h('th', {}, 'Grundstellung'), h('th', {}, 'Bei Gefahr'))),
       h('tbody', {}, f.schalter.map(zeile)))),
@@ -362,7 +362,7 @@ function seiteUnterlagen() {
       h('h2', {}, b.name),
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Datenblatt'),
       h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, datenblattZeilen(b).map((z) => h('tr', {}, h('th', { scope: 'row' }, z.feld), h('td', {}, z.wert)))))),
-      h('p', { class: 'leise klein' }, 'Weichen, Signale und Gleise stammen aus den Elementen der App. Längen und Kilometer sind Werte aus den Unterlagen (Streckenband, Signalübersicht, Laborkonzeption 1995; Hörsel zusätzlich Streckenbuch, Signaltabelle und Verschlussplan), keine Messwerte.'),
+      h('p', { class: 'leise klein' }, 'Weichen, Signale und Gleise kommen aus den Elementen der App. Längen und Kilometer stehen so in den Unterlagen (Streckenband, Signalübersicht, Laborkonzeption 1995, bei Hörsel auch Streckenbuch, Signaltabelle und Verschlussplan). Gemessen wurde nichts.'),
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Gleisplan'),
       b.gleisplan
         ? bildFigur(b.gleisplan, 'Gleisplan ' + b.name)
