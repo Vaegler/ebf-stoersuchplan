@@ -317,7 +317,7 @@ function unterlagenBlock(b) {
   const u = b.unterlagen || [];
   if (!u.length) return null;
   return h('div', {},
-    h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Pult, Bedienung und Tabellen'),
+    h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Weitere Pläne, Pult und Tabellen'),
     u.map((x) => h('details', { class: 'fl-block' },
       h('summary', {}, x.titel),
       x.hinweis ? h('p', { class: 'leise klein' }, x.hinweis) : null,
