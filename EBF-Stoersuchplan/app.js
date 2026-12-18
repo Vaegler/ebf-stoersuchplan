@@ -1,21 +1,32 @@
 /* Störsuchplan Eisenbahnbetriebsfeld Gotha
-   Statische Web-App: liest daten.json, Bearbeitung als Entwurf im Browser,
-   Speichern über Export einer neuen daten.json. Keine Server, keine Fremdanbieter. */
+   Alle sehen die Inhalte nur lesend. Fachlehrer melden sich unter ?lehrer mit Name und Passwort an,
+   ändern Texte und Zahlen direkt in der App und speichern sie in der Datenbank (Supabase, nur über fetch).
+   Wer schreiben darf, entscheidet die Datenbank, nicht diese Datei. daten.json ist der Rückfall,
+   falls die Datenbank nicht erreichbar ist, und wird wöchentlich automatisch aus der Datenbank aktualisiert. */
 'use strict';
 
-const ENTWURF_KEY = 'ebf-entwurf';
+const DB_URL = 'https://ymvaflkoxboiyrnvyzay.supabase.co';
+const DB_KEY = 'sb_publishable_UtChmfMBKdFxsqiLmcNq-Q_M-mEuWLz'; // öffentlicher Schlüssel, darf hier stehen: mit ihm kann man nur lesen
+const ENTWURF_KEY = 'ebf-entwurf-lehrer';
+const SITZUNG_KEY = 'ebf-sitzung';
+const DBCACHE_KEY = 'ebf-db-stand';
 const BETRIEBSART_KEY = 'ebf-betriebsart';
 const ELEMENTTYPEN = ['Gleisabschnitt', 'Weiche', 'Signal', 'Gleissperre', 'Bahnübergang', 'Streckenblock', 'Stelltisch / Stellwerk', 'Stromversorgung', 'Sonstiges'];
-const REITER = [
+const REITER_ALLE = [
   { id: 'raum', name: 'Raum & Stellwerk' },
   { id: 'unterlagen', name: 'Datenblätter & Pläne' },
   { id: 'stoersuche', name: 'Störsuche' },
   { id: 'bearbeiten', name: 'Bearbeiten' }
 ];
+const reiterListe = () => REITER_ALLE.filter((r) => r.id !== 'bearbeiten' || sitzung); // „Bearbeiten“ gibt es nur nach der Anmeldung
 
-let basis = null;        // Stand von daten.json auf dem Server
-let daten = null;        // was angezeigt wird (Entwurf oder Basis)
-let entwurf = null;      // { gespeichert, daten } oder null
+let basis = null;        // gespeicherter Stand (Datenbank, sonst Zwischenspeicher, sonst daten.json)
+let daten = null;        // was angezeigt wird (Entwurf des Lehrers oder Basis)
+let entwurf = null;      // { gespeichert, daten } oder null, nur bei angemeldeten Lehrern
+let sitzung = null;      // { at, rt, exp, uid, name, rolle } nur bei angemeldeten Lehrern
+let dbStand = null;      // { version, geaendert, von } des geladenen Stands
+let datei = null;        // Inhalt der mitgelieferten daten.json
+let dbLeer = false;      // Datenbank erreichbar, aber noch ohne Inhalt
 const zustand = { seite: null, raum: null, reiter: 'raum', bst: null, typ: '', element: '', stoerung: '', suche: '' };
 const offen = new Set(); // geöffnete Abschnitte im Bearbeiten-Reiter
 
@@ -48,7 +59,7 @@ const elementById = (id) => daten.elemente.find((e) => e.id === id);
 const klappeByNr = (nr) => daten.klappen.find((k) => k.nr === nr);
 
 function leer(text, mitLink) {
-  return h('p', { class: 'leer' }, text, mitLink ? [' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); wechsleReiter('bearbeiten'); } }, 'Jetzt eintragen')] : null);
+  return h('p', { class: 'leer' }, text, mitLink && sitzung ? [' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); wechsleReiter('bearbeiten'); } }, 'Jetzt eintragen')] : null);
 }
 
 /* ---------- Betriebsart ---------- */
@@ -59,18 +70,84 @@ function ladeBetriebsart() {
 }
 let betriebsart = {};
 
+/* ---------- Datenbank und Anmeldung (Supabase) ---------- */
+/* Anmelden geht mit Name und Passwort. Aus dem Namen wird eine feste Adresse gebildet (wie in der Datenbankfunktion lehrer_email). */
+const emailAus = (name) => name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+  .replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') + '@ebf-gotha.example';
+const zeitgrenze = () => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined);
+
+async function dbFetch(pfad, opt, mitToken) {
+  const kopf = { apikey: DB_KEY, 'Content-Type': 'application/json' };
+  if (mitToken) { await sitzungFrisch(); kopf.Authorization = 'Bearer ' + sitzung.at; }
+  const r = await fetch(DB_URL + pfad, Object.assign({ signal: zeitgrenze() }, opt, { headers: Object.assign(kopf, (opt && opt.headers) || {}) }));
+  const text = await r.text();
+  let inhalt = null;
+  try { inhalt = text ? JSON.parse(text) : null; } catch { inhalt = text; }
+  if (!r.ok) {
+    const f = new Error((inhalt && (inhalt.message || inhalt.msg || inhalt.error_description)) || 'HTTP ' + r.status);
+    f.status = r.status;
+    throw f;
+  }
+  return inhalt;
+}
+function ladeSitzung() { try { sitzung = JSON.parse(localStorage.getItem(SITZUNG_KEY)); } catch { sitzung = null; } if (sitzung && !sitzung.at) sitzung = null; }
+function speichereSitzung() { try { localStorage.setItem(SITZUNG_KEY, JSON.stringify(sitzung)); } catch { /* Browser erlaubt keinen Speicher */ } }
+async function sitzungFrisch() {
+  if (!sitzung) throw new Error('Nicht angemeldet.');
+  if (Date.now() / 1000 < sitzung.exp - 90) return;
+  const r = await fetch(DB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', signal: zeitgrenze(), headers: { apikey: DB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sitzung.rt }) });
+  if (!r.ok) { abmelden(); throw new Error('Die Anmeldung ist abgelaufen. Bitte melde dich neu an (?lehrer).'); }
+  const j = await r.json();
+  sitzung.at = j.access_token; sitzung.rt = j.refresh_token; sitzung.exp = Math.floor(Date.now() / 1000) + j.expires_in;
+  speichereSitzung();
+}
+async function anmelden(name, passwort) {
+  let r;
+  try {
+    r = await fetch(DB_URL + '/auth/v1/token?grant_type=password', { method: 'POST', signal: zeitgrenze(), headers: { apikey: DB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailAus(name), password: passwort }) });
+  } catch { throw new Error('Keine Verbindung zur Datenbank. Prüfe das Netz und versuche es erneut.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 400 ? 'Name oder Passwort stimmt nicht.' : 'Anmeldung nicht möglich (' + (j.msg || 'HTTP ' + r.status) + ').');
+  sitzung = { at: j.access_token, rt: j.refresh_token, exp: Math.floor(Date.now() / 1000) + j.expires_in, uid: j.user.id, name, rolle: 'fachlehrer' };
+  const z = await dbFetch('/rest/v1/lehrer?select=name,rolle&user_id=eq.' + sitzung.uid, null, true);
+  if (!z || !z.length) { sitzung = null; throw new Error('Dieses Konto ist kein Lehrerkonto.'); }
+  sitzung.name = z[0].name; sitzung.rolle = z[0].rolle;
+  speichereSitzung();
+}
+function abmelden() { sitzung = null; try { localStorage.removeItem(SITZUNG_KEY); } catch { /* egal */ } }
+const istAdmin = () => !!sitzung && sitzung.rolle === 'admin';
+
+async function ladeDb() {
+  const z = await dbFetch('/rest/v1/inhalt?id=eq.1&select=daten,version,geaendert,geaendert_von', null, false);
+  if (!z || !z.length || !z[0].daten || !Array.isArray(z[0].daten.raeume)) return null;
+  const stand = { daten: z[0].daten, stand: { version: z[0].version, geaendert: z[0].geaendert, von: z[0].geaendert_von } };
+  try { localStorage.setItem(DBCACHE_KEY, JSON.stringify(stand)); } catch { /* zu groß: dann ohne Zwischenspeicher */ }
+  return stand;
+}
+function leseDbCache() {
+  try { const c = JSON.parse(localStorage.getItem(DBCACHE_KEY)); return c && c.daten && Array.isArray(c.daten.raeume) ? c : null; } catch { return null; }
+}
+function uebernimmDb(q) {
+  basis = q.daten; dbStand = q.stand; dbLeer = false;
+  entwurf = null;
+  try { localStorage.removeItem(ENTWURF_KEY); } catch { /* egal */ }
+  daten = klon(basis); ergaenze(daten, basis);
+}
+
 /* ---------- URL ---------- */
 function leseUrl() {
   const p = new URLSearchParams(location.search);
   zustand.raum = p.get('raum');
   const r = p.get('reiter');
-  zustand.reiter = REITER.some((x) => x.id === r) ? r : 'raum';
+  zustand.reiter = reiterListe().some((x) => x.id === r) ? r : 'raum';
   zustand.bst = p.get('bst');
   zustand.seite = ['bildfahrplan', 'betriebsfeld'].includes(p.get('seite')) ? p.get('seite') : null;
+  if (p.has('lehrer')) { if (sitzung) zustand.reiter = 'bearbeiten'; else zustand.seite = 'anmeldung'; }
 }
 function schreibeUrl() {
   const p = new URLSearchParams();
-  if (zustand.seite) p.set('seite', zustand.seite);
+  if (zustand.seite === 'anmeldung') p.set('lehrer', '1');
+  else if (zustand.seite) p.set('seite', zustand.seite);
   if (zustand.raum) p.set('raum', zustand.raum);
   if (zustand.reiter !== 'raum') p.set('reiter', zustand.reiter);
   if (zustand.reiter === 'stoersuche' && zustand.bst) p.set('bst', zustand.bst);
@@ -80,21 +157,30 @@ function schreibeUrl() {
 
 /* ---------- Laden ---------- */
 async function start() {
+  ladeSitzung();
   leseUrl();
-  try { entwurf = JSON.parse(localStorage.getItem(ENTWURF_KEY)); } catch { entwurf = null; }
+  try { entwurf = sitzung ? JSON.parse(localStorage.getItem(ENTWURF_KEY)) : null; } catch { entwurf = null; }
+  let dateiFehler = null;
   try {
     const antwort = await fetch('daten.json', { cache: 'no-store' });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
-    basis = await antwort.json();
-  } catch (fehler) {
-    if (!entwurf) {
-      $('#inhalt').replaceChildren(h('div', { class: 'leer' },
-        h('p', {}, 'Die Datei daten.json konnte nicht geladen werden (' + fehler.message + ').'),
-        h('p', {}, 'Prüfe die Verbindung und lade die Seite neu. Lokal geöffnet (file://) funktioniert die App nicht, sie braucht einen Webserver wie GitHub Pages.')));
-      return;
-    }
-    basis = klon(entwurf.daten);
+    datei = await antwort.json();
+  } catch (fehler) { dateiFehler = fehler; }
+  /* Vorrang hat die Datenbank. Ist sie nicht erreichbar, gilt der zuletzt gesehene Stand, zuletzt die mitgelieferte Datei. */
+  let quelle = null; let dbErreichbar = true;
+  try { quelle = await ladeDb(); } catch { dbErreichbar = false; }
+  if (!quelle && !dbErreichbar) quelle = leseDbCache();
+  dbLeer = dbErreichbar && !quelle;
+  basis = quelle ? quelle.daten : datei;
+  dbStand = quelle ? quelle.stand : null;
+  if (!basis && entwurf) basis = klon(entwurf.daten);
+  if (!basis) {
+    $('#inhalt').replaceChildren(h('div', { class: 'leer' },
+      h('p', {}, 'Die Daten konnten nicht geladen werden' + (dateiFehler ? ' (' + dateiFehler.message + ')' : '') + '.'),
+      h('p', {}, 'Prüfe die Verbindung und lade die Seite neu. Lokal geöffnet (file://) funktioniert die App nicht, sie braucht einen Webserver wie GitHub Pages.')));
+    return;
   }
+  if (datei && basis !== datei) ergaenze(basis, datei); // ältere Datenbankstände: Fehlendes aus der Datei nachtragen
   daten = entwurf ? klon(entwurf.daten) : klon(basis);
   ergaenze(daten, basis);
   betriebsart = ladeBetriebsart();
@@ -122,7 +208,7 @@ function baueKopf() {
     render();
   };
   const nav = $('#reiter');
-  nav.replaceChildren(...REITER.map((r) => h('button', {
+  nav.replaceChildren(...reiterListe().map((r) => h('button', {
     type: 'button', id: 'tab-' + r.id,
     onclick: () => wechsleReiter(r.id)
   }, r.name)));
@@ -138,10 +224,10 @@ function wechsleReiter(id) {
 function renderHinweise() {
   const box = $('#hinweise');
   box.replaceChildren();
-  if (entwurf) {
+  if (sitzung && entwurf) {
     box.append(h('div', { class: 'leiste-entwurf' }, h('div', { class: 'leiste' },
-      h('span', {}, h('strong', {}, 'Entwurf nur auf diesem Gerät'), ', zuletzt geändert ' + datumDe(entwurf.gespeichert) + '. Andere sehen die Änderungen erst, wenn die exportierte daten.json hochgeladen ist.'),
-      h('button', { class: 'knopf', type: 'button', onclick: exportiere }, 'daten.json exportieren')
+      h('span', {}, h('strong', {}, 'Nicht gespeichert'), ', zuletzt geändert ' + datumDe(entwurf.gespeichert) + '. Andere sehen die Änderungen erst nach dem Speichern.'),
+      h('button', { class: 'knopf knopf-haupt', type: 'button', 'data-speichern': true, onclick: speichern }, 'Speichern')
     )));
   }
   if (!navigator.onLine) {
@@ -151,14 +237,16 @@ function renderHinweise() {
 
 function render() {
   schreibeUrl();
-  for (const r of REITER) { const b = $('#tab-' + r.id); if (zustand.seite === 'betriebsfeld' ? r.id === 'raum' : !zustand.seite && r.id === zustand.reiter) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  for (const r of reiterListe()) { const b = $('#tab-' + r.id); if (!b) continue; if (zustand.seite === 'betriebsfeld' ? r.id === 'raum' : !zustand.seite && r.id === zustand.reiter) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   $('#raumwahl').value = raumById(zustand.raum) ? zustand.raum : '';
   renderHinweise();
   const ziel = $('#inhalt');
-  const inhalt = zustand.seite === 'bildfahrplan' ? seiteGesamt() : zustand.seite === 'betriebsfeld' ? seiteBetriebsfeld() : { raum: seiteRaum, unterlagen: seiteUnterlagen, stoersuche: seiteStoersuche, bearbeiten: seiteBearbeiten }[zustand.reiter]();
+  const inhalt = zustand.seite === 'anmeldung' ? seiteAnmeldung() : zustand.seite === 'bildfahrplan' ? seiteGesamt() : zustand.seite === 'betriebsfeld' ? seiteBetriebsfeld() : { raum: seiteRaum, unterlagen: seiteUnterlagen, stoersuche: seiteStoersuche, bearbeiten: seiteBearbeiten }[zustand.reiter]();
   ziel.replaceChildren(inhalt);
   $('#fuss').replaceChildren(
-    h('span', {}, 'Datenstand ' + (daten.meta.stand || 'unbekannt') + (entwurf ? ' (mit Entwurf)' : '')),
+    h('span', {}, 'Datenstand ' + (daten.meta.stand || 'unbekannt') + (dbStand ? ', Version ' + dbStand.version : '') + (sitzung && entwurf ? ' (mit nicht gespeicherten Änderungen)' : '')),
+    sitzung ? h('span', {}, 'Angemeldet: ' + sitzung.name + (istAdmin() ? ' (Admin)' : '')) : null,
+    sitzung ? h('button', { class: 'knopf', type: 'button', onclick: () => { if (entwurf && !confirm('Es gibt nicht gespeicherte Änderungen. Trotzdem abmelden? Sie bleiben auf diesem Gerät erhalten, bis du dich wieder anmeldest.')) return; abmelden(); entwurf = null; daten = klon(basis); ergaenze(daten, basis); zustand.reiter = 'raum'; baueKopf(); render(); } }, 'Abmelden') : null,
     h('a', { class: 'knopf', href: 'qr.html' }, 'QR-Codes drucken')
   );
   document.title = (raumById(zustand.raum) ? raumById(zustand.raum).name + ' – ' : '') + 'Störsuchplan EBF Gotha';
@@ -392,24 +480,17 @@ function seiteUnterlagen() {
 function ergaenze(d, vorlage) {
   if (!d.fahrplan) d.fahrplan = { titel: '', hinweis: '' };
   if (!Array.isArray(d.fahrplaene)) d.fahrplaene = klon((vorlage && vorlage.fahrplaene) || []);
-  /* In „Bearbeiten“ nicht änderbar und deshalb immer aus daten.json, sonst verdeckt ein alter Entwurf neue Texte:
-     die belegten Zusatzangaben im Datenblatt (stammdaten) und die Seite „Das Betriebsfeld“. Eigene Datenblatt-Zeilen bleiben im Entwurf. */
+  /* Texte und Zahlen sind jetzt alle in „Bearbeiten“ änderbar. Hier wird nur nachgetragen, was in älteren Ständen noch fehlt. */
   for (const vb of (vorlage && vorlage.betriebsstellen) || []) {
     const b = (d.betriebsstellen || []).find((x) => x.id === vb.id);
-    if (b) {
-      b.stammdaten = klon(vb.stammdaten || []);
-      if (!b.gleisplan && vb.gleisplan) b.gleisplan = vb.gleisplan; // ältere Entwürfe kennen die Pläne noch nicht
-      if (vb.fahrleitung) b.fahrleitung = klon(vb.fahrleitung); else delete b.fahrleitung;
-      if (vb.unterlagen) b.unterlagen = klon(vb.unterlagen); else delete b.unterlagen;
-      if (vb.streckenbuch) b.streckenbuch = klon(vb.streckenbuch); else delete b.streckenbuch;
-    }
+    if (!b) continue;
+    for (const k of ['stammdaten', 'gleisplan', 'fahrleitung', 'unterlagen', 'streckenbuch']) if (b[k] === undefined && vb[k] !== undefined) b[k] = klon(vb[k]);
+    if (!Array.isArray(b.stammdaten)) b.stammdaten = [];
+    if (!Array.isArray(b.datenblatt)) b.datenblatt = [];
   }
-  if (d.anlage && vorlage && vorlage.anlage) {
-    if (vorlage.anlage.uebersichtsplan) d.anlage.uebersichtsplan = klon(vorlage.anlage.uebersichtsplan); else delete d.anlage.uebersichtsplan;
-  }
-  if (vorlage && vorlage.anlage && vorlage.anlage.betriebsfeld) {
+  if (vorlage && vorlage.anlage) {
     if (!d.anlage) d.anlage = klon(vorlage.anlage);
-    d.anlage.betriebsfeld = klon(vorlage.anlage.betriebsfeld);
+    for (const k of ['uebersichtsplan', 'betriebsfeld']) if (d.anlage[k] === undefined && vorlage.anlage[k] !== undefined) d.anlage[k] = klon(vorlage.anlage[k]);
   }
 }
 
@@ -1060,12 +1141,50 @@ let speicherTimer = null;
 function aenderung(sofort) {
   entwurf = { gespeichert: new Date().toISOString(), daten };
   clearTimeout(speicherTimer);
-  const speichern = () => {
-    try { localStorage.setItem(ENTWURF_KEY, JSON.stringify(entwurf)); }
-    catch { alert('Der Entwurf passt nicht mehr in den Browserspeicher. Meist ist ein Gleisplan zu groß: entferne ihn oder exportiere jetzt die daten.json.'); }
+  const sichern = () => {
+    try { localStorage.setItem(ENTWURF_KEY, JSON.stringify(entwurf)); } catch { /* ohne lokale Kopie weiterarbeiten, Speichern in die Datenbank geht trotzdem */ }
     renderHinweise();
   };
-  if (sofort) speichern(); else speicherTimer = setTimeout(speichern, 400);
+  if (sofort) sichern(); else speicherTimer = setTimeout(sichern, 400);
+}
+
+/* In die Datenbank schreiben. Die Datenbank prüft selbst, ob das Konto Lehrer ist. */
+let speichernLaeuft = false;
+async function speichern() {
+  if (!sitzung || speichernLaeuft) return;
+  speichernLaeuft = true;
+  const knopfText = (t) => document.querySelectorAll('[data-speichern]').forEach((b) => { b.textContent = t; b.disabled = t !== 'Speichern'; });
+  knopfText('Speichert …');
+  try {
+    const aus = klon(daten);
+    aus.meta.stand = heute();
+    const sende = (version) => dbFetch('/rest/v1/inhalt?id=eq.1' + (version ? '&version=eq.' + version : ''),
+      { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ daten: aus }) }, true);
+    let z = await sende(dbStand ? dbStand.version : null);
+    if (!z.length) {
+      const aktuell = await dbFetch('/rest/v1/inhalt?id=eq.1&select=version,geaendert,geaendert_von', null, false);
+      const a = aktuell && aktuell[0];
+      if (!a) throw new Error('Der Stand in der Datenbank wurde nicht gefunden.');
+      if (!confirm('Seit du geladen hast, wurde schon gespeichert (Version ' + a.version + ' von ' + (a.geaendert_von || 'unbekannt') + ', ' + datumDe(a.geaendert) + '). Mit deinem Stand überschreiben? Die andere Version bleibt im Verlauf und lässt sich wiederherstellen.')) { knopfText('Speichern'); speichernLaeuft = false; return; }
+      z = await sende(a.version);
+      if (!z.length) throw new Error('Gleichzeitig hat jemand anderes gespeichert. Bitte noch einmal versuchen.');
+    }
+    const neu = z[0];
+    basis = klon(neu.daten); dbStand = { version: neu.version, geaendert: neu.geaendert, von: neu.geaendert_von }; dbLeer = false;
+    try { localStorage.setItem(DBCACHE_KEY, JSON.stringify({ daten: basis, stand: dbStand })); localStorage.removeItem(ENTWURF_KEY); } catch { /* egal */ }
+    entwurf = null; daten = klon(basis); ergaenze(daten, basis);
+    baueKopf(); render();
+    toast('Gespeichert als Version ' + neu.version + '. Alle sehen jetzt den neuen Stand.');
+  } catch (f) {
+    knopfText('Speichern');
+    alert('Speichern hat nicht geklappt: ' + f.message + '\nDeine Änderungen sind auf diesem Gerät noch da. Versuche es später noch einmal.');
+  }
+  speichernLaeuft = false;
+}
+function toast(text) {
+  const t = h('div', { class: 'toast', role: 'status' }, text);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 5000);
 }
 function neuZeichnen() { aenderung(true); render(); }
 
@@ -1096,38 +1215,32 @@ function loeschKnopf(text, aktion) {
 }
 const bstOptionenAlle = () => daten.betriebsstellen.map((b) => ({ value: b.id, text: b.name }));
 
-function ladeGleisplan(bst) {
-  const datei = h('input', { type: 'file', accept: 'image/*' });
-  datei.onchange = () => {
-    const f = datei.files[0];
-    if (!f) return;
-    const bild = new Image();
-    bild.onload = () => {
-      const breite = Math.min(1600, bild.naturalWidth);
-      const hoehe = Math.round(bild.naturalHeight * breite / bild.naturalWidth);
-      const c = h('canvas', { width: breite, height: hoehe });
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, breite, hoehe);
-      ctx.drawImage(bild, 0, 0, breite, hoehe);
-      bst.gleisplan = c.toDataURL('image/jpeg', 0.82);
-      URL.revokeObjectURL(bild.src);
-      neuZeichnen();
-    };
-    bild.onerror = () => alert('Diese Datei konnte nicht als Bild gelesen werden.');
-    bild.src = URL.createObjectURL(f);
-  };
-  datei.click();
+/* Einfache Absatzliste (Text je Eintrag) als Textfeld, Absätze durch Leerzeile getrennt */
+function absatzFeld(label, obj, key) {
+  return h('label', { class: 'feld' }, h('span', {}, label + ', Absätze durch eine Leerzeile trennen'),
+    h('textarea', { style: 'min-height:9rem', oninput: (e) => { obj[key] = e.target.value.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean); aenderung(); } }, (obj[key] || []).join('\n\n')));
+}
+function zeilenFeld(label, obj, key) {
+  return h('label', { class: 'feld' }, h('span', {}, label + ', einer pro Zeile'),
+    h('textarea', { oninput: (e) => { obj[key] = e.target.value.split('\n').map((t) => t.trim()).filter(Boolean); aenderung(); } }, (obj[key] || []).join('\n')));
+}
+function haken(label, obj, key) {
+  return h('label', { class: 'feld' }, h('span', {}, label),
+    h('input', { type: 'checkbox', checked: !!obj[key], onchange: (e) => { obj[key] = e.target.checked; aenderung(); } }));
 }
 
 function seiteBearbeiten() {
   const elFilter = zustand.edBst || '';
+  if (!sitzung) return seiteAnmeldung();
   return h('div', {},
     h('h1', {}, 'Bearbeiten'),
-    h('p', { class: 'text' }, 'Änderungen werden sofort als Entwurf in diesem Browser gespeichert. Damit alle sie sehen, exportierst du die daten.json und lädst sie bei GitHub hoch.'),
+    h('p', { class: 'text' }, 'Hier änderst du Texte und Zahlen. Bilder und Pläne bleiben, wie sie sind. Die Änderungen sehen nur du, bis du auf „Speichern“ drückst. Danach sehen alle den neuen Stand, sobald sie die Seite öffnen oder neu laden.'),
     h('div', { class: 'knopfreihe' },
-      h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: exportiere }, 'daten.json exportieren'),
-      h('button', { class: 'knopf', type: 'button', onclick: importiere }, 'daten.json importieren'),
-      entwurf ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: verwerfe }, 'Entwurf verwerfen') : null),
+      h('button', { class: 'knopf knopf-haupt', type: 'button', 'data-speichern': true, disabled: !entwurf, onclick: speichern }, 'Speichern'),
+      entwurf ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: verwerfe }, 'Änderungen verwerfen') : null),
+    dbStand ? h('p', { class: 'leise klein' }, 'Gespeicherter Stand: Version ' + dbStand.version + (dbStand.von ? ' von ' + dbStand.von : '') + ', ' + datumDe(dbStand.geaendert) + '.') : null,
+    dbLeer ? h('div', { class: 'leer' }, h('p', {}, 'Die Datenbank ist noch leer, im Moment sieht jeder den Stand der mitgelieferten Datei.'),
+      istAdmin() ? h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: dbAusDatei }, 'Stand aus der Datei in die Datenbank übernehmen') : h('p', {}, 'Das kann ein Admin erledigen.')) : null,
 
     aufklapp('stoer', 'ed-sektion', 'Störungen (' + daten.stoerungen.length + ')',
       h('p', { class: 'leise text' }, 'Eine Störung gehört zu einem Element. Die Klappe übernimmt sie vom Element, außer du trägst hier eine andere ein.'),
@@ -1192,13 +1305,27 @@ function seiteBearbeiten() {
         h('h3', {}, 'Stellwerke'), zeilen(b.stellwerke, [{ key: 'name', label: 'Name' }, { key: 'bauform', label: 'Bauform' }], () => ({ name: '', bauform: '' })),
         feld('Streckenblock', b, 'streckenblock', 'textarea'),
         feld('Geschichte', b, 'historie', 'textarea'),
-        h('h3', {}, 'Datenblatt'), zeilen(b.datenblatt, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' })),
-        h('h3', { style: 'margin-top:1rem' }, 'Gleisplan'),
-        b.gleisplan ? h('img', { src: b.gleisplan, alt: 'Gleisplan ' + b.name, style: 'max-width:100%;max-height:14rem;border:1px solid var(--linie)' }) : null,
-        h('div', { class: 'knopfreihe' },
-          h('button', { class: 'knopf', type: 'button', onclick: () => ladeGleisplan(b) }, b.gleisplan ? 'Anderes Bild wählen' : 'Bild hochladen'),
-          b.gleisplan ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: () => { b.gleisplan = null; neuZeichnen(); } }, 'Bild entfernen') : null),
-        h('p', { class: 'leise klein' }, 'Das Bild wird auf 1600 Pixel Breite verkleinert und in der daten.json gespeichert.')))),
+        h('h3', {}, 'Eigene Zeilen im Datenblatt'), zeilen(b.datenblatt, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' })),
+        h('h3', { style: 'margin-top:1rem' }, 'Belegte Zusatzangaben im Datenblatt'), zeilen(b.stammdaten, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' })),
+        h('h3', { style: 'margin-top:1rem' }, 'Texte zu den Plänen'),
+        (b.unterlagen || []).length ? (b.unterlagen).map((u) => aufklapp('u-' + b.id + '-' + u.bild, 'ed-eintrag', u.titel || 'Plan',
+          feld('Titel', u, 'titel'), feld('Hinweis', u, 'hinweis', 'textarea'))) : h('p', { class: 'leise klein' }, 'Keine weiteren Pläne.'),
+        b.fahrleitung ? aufklapp('fl-' + b.id, 'ed-eintrag', 'Fahrleitungsschalter',
+          feld('Stellwerk', b.fahrleitung, 'stellwerk'),
+          h('div', { class: 'tab-wrap' }, h('table', { class: 'ed-zeilen' },
+            h('thead', {}, h('tr', {}, ['Schalter', 'Lage', 'Grundstellung', 'Bei Gefahr rot', ''].map((t) => h('th', { scope: 'col' }, t)))),
+            h('tbody', {}, (b.fahrleitung.schalter || []).map((s, i) => h('tr', {},
+              [['nr', 'Schalter'], ['lage', 'Lage'], ['grund', 'Grundstellung']].map(([k, l]) => h('td', {}, h('input', { type: 'text', value: s[k] || '', 'aria-label': l, oninput: (e) => { s[k] = e.target.value; aenderung(); } }))),
+              h('td', {}, h('input', { type: 'checkbox', checked: !!s.gefahr, 'aria-label': 'Bei Gefahr rot markiert', onchange: (e) => { s.gefahr = e.target.checked; aenderung(); } })),
+              h('td', {}, h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: () => { b.fahrleitung.schalter.splice(i, 1); neuZeichnen(); } }, 'Löschen'))))))),
+          h('button', { class: 'knopf', type: 'button', onclick: () => { b.fahrleitung.schalter.push({ nr: '', lage: '', grund: '', gefahr: false }); neuZeichnen(); } }, 'Schalter hinzufügen'),
+          feld('Schaltgruppen', b.fahrleitung, 'gruppen', 'textarea'),
+          feld('Noch offen', b.fahrleitung, 'offen', 'textarea')) : null,
+        b.streckenbuch ? aufklapp('sb-' + b.id, 'ed-eintrag', 'Streckenbuch 2026',
+          feld('Stand', b.streckenbuch, 'stand'),
+          (b.streckenbuch.gruppen || []).map((g) => [h('h3', { style: 'margin-top:1rem' }, g.titel), feld('Titel der Gruppe', g, 'titel'),
+            zeilen(g.zeilen, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' }))]),
+          feld('Noch offen', b.streckenbuch, 'offen', 'textarea')) : null))),
 
     aufklapp('raeume', 'ed-sektion', 'Räume',
       daten.raeume.map((r) => aufklapp('r-' + r.id, 'ed-eintrag', r.name,
@@ -1224,7 +1351,133 @@ function seiteBearbeiten() {
       feld('Kurzbeschreibung', daten.anlage, 'kurz', 'textarea'),
       h('label', { class: 'feld' }, h('span', {}, 'Geschichte, Absätze durch eine Leerzeile trennen'),
         h('textarea', { style: 'min-height:12rem', oninput: (e) => { daten.anlage.historie = e.target.value.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean); aenderung(); } }, daten.anlage.historie.join('\n\n'))),
-      h('h3', {}, 'Kennzahlen'), zeilen(daten.anlage.kennzahlen, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' }))));
+      h('h3', {}, 'Kennzahlen'), zeilen(daten.anlage.kennzahlen, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' }))),
+
+    daten.anlage.uebersichtsplan ? aufklapp('uebpl', 'ed-sektion', 'Übersichtsplan (Texte)',
+      feld('Titel', daten.anlage.uebersichtsplan, 'titel'),
+      feld('Text', daten.anlage.uebersichtsplan, 'text', 'textarea'),
+      feld('Hinweis unter dem Bild', daten.anlage.uebersichtsplan, 'hinweis')) : null,
+
+    daten.anlage.betriebsfeld ? betriebsfeldEditor(daten.anlage.betriebsfeld) : null,
+
+    lehrerVerwaltung());
+}
+
+/* Seite „Das Betriebsfeld“: Eckdaten, Geschichte, Finanzierung, Probleme, Ziele, Funktionsweise, Offenes */
+function betriebsfeldEditor(b) {
+  const punkte = (liste) => [zeilenPunkte(liste), h('button', { class: 'knopf', type: 'button', onclick: () => { liste.push({ titel: '', text: '' }); neuZeichnen(); } }, 'Eintrag hinzufügen')];
+  const zeilenPunkte = (liste) => liste.map((x, i) => h('div', { class: 'ed-eintrag-flach' },
+    feld('Überschrift', x, 'titel'), feld('Text', x, 'text', 'textarea'),
+    h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: () => { liste.splice(i, 1); neuZeichnen(); } }, 'Eintrag löschen')));
+  return aufklapp('bf', 'ed-sektion', 'Seite „Das Betriebsfeld“',
+    h('h3', {}, 'Eckdaten'), zeilen(b.eckdaten, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' })),
+    h('h3', { style: 'margin-top:1rem' }, 'Geschichte'),
+    b.zeitleiste.map((z, i) => h('div', { class: 'ed-eintrag-flach' },
+      feld('Jahr', z, 'jahr'), feld('Titel', z, 'titel'), feld('Text', z, 'text', 'textarea'),
+      h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: () => { b.zeitleiste.splice(i, 1); neuZeichnen(); } }, 'Eintrag löschen'))),
+    h('button', { class: 'knopf', type: 'button', onclick: () => { b.zeitleiste.push({ jahr: '', titel: '', text: '' }); neuZeichnen(); } }, 'Eintrag hinzufügen'),
+    h('h3', { style: 'margin-top:1rem' }, 'Finanzierung'), absatzFeld('Text', b, 'finanzierung'),
+    h('h3', { style: 'margin-top:1rem' }, 'Probleme beim Bau'), punkte(b.probleme),
+    h('h3', { style: 'margin-top:1rem' }, 'Ziele'), punkte(b.ziele),
+    h('h3', { style: 'margin-top:1rem' }, 'Funktionsweise'), punkte(b.funktion),
+    h('h3', { style: 'margin-top:1rem' }, 'Noch offen'), zeilenFeld('Punkte', b, 'offen'),
+    h('h3', { style: 'margin-top:1rem' }, 'Grundlage'), zeilenFeld('Quellen', b, 'quellen'));
+}
+
+/* Admin: Konten anlegen, Passwort setzen, löschen; Verlauf; Sicherung */
+function lehrerVerwaltung() {
+  const box = h('div', { class: 'ed-lehrer' }, h('p', { class: 'leise' }, 'Wird geladen …'));
+  const fehler = (f) => alert('Das hat nicht geklappt: ' + f.message);
+  const zeichne = async () => {
+    let verlauf = [], konten = [];
+    try {
+      verlauf = await dbFetch('/rest/v1/verlauf?select=version,geaendert,geaendert_von&order=version.desc&limit=15', null, true);
+      if (istAdmin()) konten = await dbFetch('/rest/v1/lehrer?select=name,rolle&order=name', null, true);
+    } catch (f) { box.replaceChildren(h('p', { class: 'leer' }, 'Verlauf und Konten konnten nicht geladen werden (' + f.message + ').')); return; }
+    box.replaceChildren(
+      h('h3', {}, 'Frühere Versionen'),
+      verlauf.length ? h('ul', { class: 'ed-verlauf' }, verlauf.map((v) => h('li', {},
+        'Version ' + v.version + ', ' + datumDe(v.geaendert) + (v.geaendert_von ? ', ' + v.geaendert_von : '') + ' ',
+        h('button', { class: 'knopf', type: 'button', onclick: async () => {
+          if (!confirm('Version ' + v.version + ' wiederherstellen? Der aktuelle Stand bleibt im Verlauf erhalten.')) return;
+          try { await dbFetch('/rest/v1/rpc/wiederherstellen', { method: 'POST', body: JSON.stringify({ p_version: v.version }) }, true); location.reload(); } catch (f) { fehler(f); }
+        } }, 'Wiederherstellen')))) : h('p', { class: 'leise klein' }, 'Noch keine früheren Versionen.'),
+      h('div', { class: 'knopfreihe' },
+        h('button', { class: 'knopf', type: 'button', onclick: exportiere }, 'Sicherung herunterladen (daten.json)'),
+        istAdmin() ? h('button', { class: 'knopf', type: 'button', onclick: importiere }, 'Sicherung einlesen (als Entwurf)') : null,
+        istAdmin() ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: dbAusDatei }, 'Alles auf die mitgelieferte daten.json zurücksetzen') : null),
+      istAdmin() ? [
+        h('h3', { style: 'margin-top:1.4rem' }, 'Konten'),
+        h('p', { class: 'leise text' }, 'Admins verwalten die Konten, Fachlehrer ändern Inhalte. Anmelden geht mit Name und Passwort (mindestens 8 Zeichen).'),
+        h('ul', { class: 'ed-verlauf' }, konten.map((k) => h('li', {}, k.name + ' (' + (k.rolle === 'admin' ? 'Admin' : 'Fachlehrer') + ') ',
+          h('button', { class: 'knopf', type: 'button', onclick: async () => {
+            const pw = prompt('Neues Passwort für ' + k.name + ' (mindestens 8 Zeichen):');
+            if (!pw) return;
+            try { await dbFetch('/rest/v1/rpc/passwort_setzen', { method: 'POST', body: JSON.stringify({ p_name: k.name, p_passwort: pw }) }, true); toast('Passwort für ' + k.name + ' geändert.'); } catch (f) { fehler(f); }
+          } }, 'Passwort ändern'), ' ',
+          k.name === sitzung.name ? null : h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: async () => {
+            if (!confirm(k.name + ' löschen? Das Konto kann sich danach nicht mehr anmelden.')) return;
+            try { await dbFetch('/rest/v1/rpc/lehrer_loeschen', { method: 'POST', body: JSON.stringify({ p_name: k.name }) }, true); zeichne(); } catch (f) { fehler(f); }
+          } }, 'Löschen')))),
+        neuesKonto(zeichne, fehler)] : null);
+  };
+  zeichne();
+  return aufklapp('lehrer', 'ed-sektion', istAdmin() ? 'Versionen, Sicherung und Konten' : 'Versionen und Sicherung', box);
+}
+function neuesKonto(neuZeichne, fehler) {
+  const name = h('input', { type: 'text', autocomplete: 'off' });
+  const pw = h('input', { type: 'text', autocomplete: 'off' });
+  const rolle = h('select', {}, h('option', { value: 'fachlehrer' }, 'Fachlehrer'), h('option', { value: 'admin' }, 'Admin'));
+  return h('div', { class: 'ed-eintrag-flach' },
+    h('h4', {}, 'Neues Konto'),
+    h('label', { class: 'feld' }, h('span', {}, 'Name zum Anmelden'), name),
+    h('label', { class: 'feld' }, h('span', {}, 'Startpasswort (mindestens 8 Zeichen)'), pw),
+    h('label', { class: 'feld' }, h('span', {}, 'Rolle'), rolle),
+    h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: async () => {
+      if (!name.value.trim() || pw.value.length < 8) { alert('Bitte Name und ein Passwort mit mindestens 8 Zeichen eintragen.'); return; }
+      try { await dbFetch('/rest/v1/rpc/lehrer_anlegen', { method: 'POST', body: JSON.stringify({ p_name: name.value.trim(), p_passwort: pw.value, p_rolle: rolle.value }) }, true); toast('Konto angelegt.'); neuZeichne(); }
+      catch (f) { fehler(f); }
+    } }, 'Konto anlegen'));
+}
+
+/* Anmeldeseite: erreichbar über ?lehrer */
+function seiteAnmeldung() {
+  if (sitzung) return h('div', {}, h('h1', {}, 'Angemeldet'), h('p', {}, 'Du bist als ' + sitzung.name + ' angemeldet.'),
+    h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: () => wechsleReiter('bearbeiten') }, 'Zum Bearbeiten'));
+  const name = h('input', { type: 'text', autocomplete: 'username', required: true });
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const meldung = h('p', { class: 'fehlermeldung', role: 'alert' });
+  const knopf = h('button', { class: 'knopf knopf-haupt', type: 'submit' }, 'Anmelden');
+  return h('div', { class: 'anmeldung' },
+    h('h1', {}, 'Anmeldung für Fachlehrer'),
+    h('p', { class: 'text' }, 'Nur wer ein Konto hat, kann Inhalte ändern. Alle anderen sehen die App nur zum Lesen.'),
+    h('form', { onsubmit: async (e) => {
+      e.preventDefault();
+      meldung.textContent = ''; knopf.disabled = true; knopf.textContent = 'Meldet an …';
+      try {
+        await anmelden(name.value.trim(), pw.value);
+        const entw = (() => { try { return JSON.parse(localStorage.getItem(ENTWURF_KEY)); } catch { return null; } })();
+        entwurf = entw && entw.daten ? entw : null;
+        daten = entwurf ? klon(entwurf.daten) : klon(basis); ergaenze(daten, basis);
+        zustand.seite = null; zustand.reiter = 'bearbeiten'; baueKopf(); render();
+      } catch (f) { meldung.textContent = f.message; knopf.disabled = false; knopf.textContent = 'Anmelden'; }
+    } },
+      h('label', { class: 'feld' }, h('span', {}, 'Name'), name),
+      h('label', { class: 'feld' }, h('span', {}, 'Passwort'), pw),
+      meldung, knopf));
+}
+
+/* Admin: Stand der mitgelieferten daten.json in die Datenbank schreiben */
+async function dbAusDatei() {
+  if (!istAdmin()) return;
+  if (!datei) { alert('Die mitgelieferte daten.json ist nicht geladen.'); return; }
+  if (!confirm('Den gesamten Stand der Datenbank durch die mitgelieferte daten.json ersetzen? Der bisherige Stand bleibt im Verlauf.')) return;
+  try {
+    const z = await dbFetch('/rest/v1/inhalt?id=eq.1', { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ daten: datei }) }, true);
+    if (!z.length) throw new Error('Keine Berechtigung.');
+    toast('Übernommen. Die Seite lädt neu.');
+    setTimeout(() => { try { localStorage.removeItem(ENTWURF_KEY); } catch { /* egal */ } location.reload(); }, 800);
+  } catch (f) { alert('Das hat nicht geklappt: ' + f.message); }
 }
 
 /* ---------- Export, Import, Verwerfen ---------- */
@@ -1251,7 +1504,7 @@ function importiere() {
   datei.click();
 }
 function verwerfe() {
-  if (!confirm('Entwurf verwerfen? Alle Änderungen, die nicht exportiert sind, gehen verloren.')) return;
+  if (!confirm('Änderungen verwerfen? Alles, was du seit dem letzten Speichern geändert hast, geht verloren.')) return;
   localStorage.removeItem(ENTWURF_KEY);
   entwurf = null; daten = klon(basis);
   baueKopf(); render();

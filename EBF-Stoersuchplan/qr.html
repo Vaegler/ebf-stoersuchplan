@@ -40,6 +40,9 @@
       <input type="url" id="basis" placeholder="https://name.github.io/ebf-stoersuchplan/">
     </label>
     <p class="leise klein" id="pruefung"></p>
+    <label class="feld"><span>Zusätzlich den Lehrer-Code zeigen (zur Anmeldung, nur für das Lehrerzimmer, nicht an die Wand)</span>
+      <input type="checkbox" id="lehrerQr">
+    </label>
     <div class="knopfreihe">
       <button class="knopf knopf-haupt" type="button" onclick="window.print()">Drucken</button>
       <a class="knopf" href="index.html">Zurück zur App</a>
@@ -89,8 +92,14 @@ function zeichne() {
     bogen.append(karte(r.name, namen, basis + '?raum=' + encodeURIComponent(r.id)));
   }
   bogen.append(karte('Übersicht', 'Alle Räume', basis));
+  if (document.getElementById('lehrerQr').checked) {
+    const k = karte('Fachlehrer', 'Anmeldung zum Bearbeiten', basis + '?lehrer');
+    k.querySelector('.anleitung').textContent = 'Nur für Lehrer: nicht aushängen. Ohne Konto und Passwort kommt niemand weiter.';
+    bogen.append(k);
+  }
 }
 feld.addEventListener('input', zeichne);
+document.getElementById('lehrerQr').addEventListener('change', zeichne);
 fetch('daten.json', { cache: 'no-store' }).then((a) => a.json()).then((d) => {
   raeume = d.raeume; bsts = d.betriebsstellen; zeichne();
 }).catch(() => { document.getElementById('pruefung').textContent = 'daten.json konnte nicht geladen werden.'; });
