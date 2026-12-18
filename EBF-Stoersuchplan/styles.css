@@ -459,3 +459,24 @@ dialog.frage h3 { margin-top: 0; }
   .druck-fuss { margin-top: 4mm; font-size: 8.5pt; }
 }
 @media print { .druck-seite td:nth-child(-n+3) { white-space: nowrap; } }
+
+/* Vordrucke (Zugmeldebuch): A4 hoch, Zeichnung füllt die Seite, Ränder stecken in der Zeichnung */
+@page vordruck { size: A4 portrait; margin: 0; }
+@media print {
+  body.druckt.druckt-hoch #druckbereich { page: vordruck; }
+  .vordruck-seite { width: 210mm; height: 296mm; overflow: hidden; break-after: page; }
+  .vordruck-seite:last-child { break-after: auto; }
+  .vordruck-seite svg { display: block; width: 210mm; height: 297mm; }
+}
+
+/* Bearbeiten: Auswahllisten in den Tabellenzellen und Vordrucke */
+.ed-zeilen select { width: 100%; min-width: 5.5rem; font: inherit; padding: .3rem .2rem; }
+.ed-fahrplan { min-width: 70rem; }
+.ed-fahrplan input[type="text"] { min-width: 4.4rem; }
+.ed-fahrplan td:nth-child(10) input { min-width: 12rem; }
+.ed-frei { display: flex; gap: .2rem; align-items: center; }
+.ed-frei input { flex: 1; min-width: 4rem; }
+.ed-frei button { padding: .25rem .45rem; font: inherit; }
+.vordruck-form { display: grid; gap: .6rem; max-width: 34rem; }
+.vordruck-form .feld input[type="number"] { max-width: 6rem; }
+.vordruck-links a { margin-right: 1rem; }

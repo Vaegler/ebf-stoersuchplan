@@ -561,6 +561,54 @@ function druckeFahrplaene(b, tabellen) {
   setTimeout(() => window.print(), 50);
 }
 
+/* ---------- Vordrucke: Zugmeldebuch (Einlage) leer drucken ---------- */
+/* Die Zeichnung kommt aus vordrucke.js, dieselbe Beschreibung baut die ausfüllbaren PDF-Dateien (vordrucke/). */
+const vordruckWahl = { art: 'ein', blaetter: 1, richtung: '', t1: '', t2: '' };
+function vordruckSvg(d) {
+  const NS = 'http://www.w3.org/2000/svg'; const pt = 0.3528;
+  const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 ' + d.b + ' ' + d.h); s.setAttribute('aria-hidden', 'true');
+  const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+  for (const o of d.ops) {
+    if (o.t === 'linie') s.append(mk('line', Object.assign({ x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2, stroke: '#000', 'stroke-width': o.w }, o.strich ? { 'stroke-dasharray': '0.5 0.7' } : {})));
+    else if (o.t === 'dreieck') s.append(mk('polygon', { points: o.pkt.map((p) => p.join(',')).join(' '), fill: '#000' }));
+    else if (o.t === 'text') { const e = mk('text', Object.assign({ x: o.x, y: o.y, 'text-anchor': o.anker, 'font-size': o.groesse * pt, 'font-family': o.mono ? 'Courier New, monospace' : 'Arial, Helvetica, sans-serif', fill: '#000' }, o.fett ? { 'font-weight': 'bold' } : {})); e.textContent = o.s; s.append(e); }
+  }
+  return s;
+}
+function druckeVordrucke(w) {
+  const n = Math.max(1, Math.min(50, parseInt(w.blaetter, 10) || 1));
+  const opt = { richtung: w.richtung.trim(), t1: w.t1.trim(), t2: w.t2.trim() };
+  const seiten = [];
+  for (let i = 0; i < n; i++) { if (w.art === 'ein') seiten.push(Vordrucke.seite('ein', 0, opt)); else seiten.push(Vordrucke.seite('zwei', 0, opt), Vordrucke.seite('zwei', 1, opt)); }
+  const blatt = h('div', { id: 'druckbereich' }, seiten.map((d) => h('section', { class: 'vordruck-seite' }, vordruckSvg(d))));
+  document.body.append(blatt);
+  document.body.classList.add('druckt', 'druckt-hoch');
+  const aufraeumen = () => { blatt.remove(); document.body.classList.remove('druckt', 'druckt-hoch'); window.removeEventListener('afterprint', aufraeumen); };
+  window.addEventListener('afterprint', aufraeumen);
+  setTimeout(() => window.print(), 50);
+}
+function vordruckBereich() {
+  const w = vordruckWahl; const ein = w.art === 'ein';
+  const ortNamen = Object.keys(BF_NAME);
+  const paare = BF_KANTEN.flatMap(([a, c]) => [bfKurzname(a) + ' – ' + bfKurzname(c), bfKurzname(c) + ' – ' + bfKurzname(a)]);
+  const textFeld = (label, key, liste) => h('label', { class: 'feld' }, h('span', {}, label),
+    h('input', { type: 'text', value: w[key], list: 'vl-' + key, oninput: (e) => { w[key] = e.target.value; } }),
+    h('datalist', { id: 'vl-' + key }, liste.map((o) => h('option', { value: o }))));
+  return aufklapp('vordrucke', 'ed-sektion', 'Vordrucke drucken (Zugmeldebuch)',
+    h('p', { class: 'leise text' }, 'Leere Zugmeldebuch-Einlagen (Ril 408) zum Ausdrucken auf A4, für die Schüler im Übungsbetrieb. Optional trägst du vorher die Strecke ein, sie wird mitgedruckt. Zum Ausfüllen am Bildschirm gibt es dieselben Vordrucke als PDF.'),
+    h('div', { class: 'vordruck-form' },
+      h('label', { class: 'feld' }, h('span', {}, 'Vordruck'),
+        h('select', { onchange: (e) => { w.art = e.target.value; render(); } },
+          h('option', { value: 'ein', selected: ein }, 'Zugmeldebuch für eingleisige Strecken'), h('option', { value: 'zwei', selected: !ein }, 'Zugmeldebuch für zweigleisige Strecken (linke und rechte Seite)'))),
+      h('label', { class: 'feld' }, h('span', {}, ein ? 'Anzahl Blätter' : 'Anzahl Doppelseiten (je eine linke und eine rechte Seite)'),
+        h('input', { type: 'number', min: '1', max: '50', value: String(w.blaetter), oninput: (e) => { w.blaetter = e.target.value; } })),
+      ein ? textFeld('Richtung von und nach (optional), z. B. Neben – Carolafels', 'richtung', paare)
+        : [textFeld('Regelgleis von / Gegengleis nach, linke Gruppe (optional)', 't1', ortNamen), textFeld('Regelgleis nach / Gegengleis von, rechte Gruppe (optional)', 't2', ortNamen)]),
+    h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: () => druckeVordrucke(w) }, 'Vordruck drucken')),
+    h('p', { class: 'vordruck-links' }, 'PDF zum Ausfüllen am Bildschirm: ',
+      h('a', { href: 'vordrucke/Zugmeldebuch-eingleisig.pdf', download: '' }, 'eingleisig'), h('a', { href: 'vordrucke/Zugmeldebuch-zweigleisig.pdf', download: '' }, 'zweigleisig')));
+}
+
 /* ---------- Bildfahrplan: Betriebsstelle mit ihren Nachbarn ---------- */
 /* Die Linien entstehen aus den Tabellen: gleiche Zugnummer an zwei benachbarten Betriebsstellen, Fahrzeit 1 bis 40 Minuten. */
 const fpAnsicht = {};   // je Betriebsstelle: 'tabelle' oder 'bild'
@@ -1230,12 +1278,72 @@ function feld(label, obj, key, art, optionen) {
   else eingabe = h('input', { type: 'text', value: obj[key] || '', oninput: beiEingabe });
   return h('label', { class: 'feld' }, h('span', {}, label), eingabe);
 }
-function zeilen(liste, spalten, neu) {
+/* ---------- Auswahllisten für die Fahrplantabellen ---------- */
+/* Gleise je Betriebsstelle. Quelle: Gleislängen, Streckenbuch und die Bemerkungen der Übungsfahrpläne.
+   Im Editor je Betriebsstelle änderbar (Feld „Gleise“); für Tessin gibt es noch keine Angabe, dort bleibt das Feld frei. */
+const GLEISE_STANDARD = {
+  hoersel: ['1', '2', '3', '3a', '3b'], carolafels: ['1', '2', '3'], adorf: ['1', '2', '3', '5', '5a', '6', '7', '9', '13'],
+  langmoor: ['1', '2', '3', '4'], neben: ['1', '2', '3', '4'], muehlbach: ['1', '2'],
+  schoenhausen: ['1', '2', '3', '3a', '3b', '4', '5', '6', '7', '8', '9', '10'],
+};
+const gleiseVon = (b) => (b ? (Array.isArray(b.gleise) ? b.gleise : GLEISE_STANDARD[b.id] || []) : []);
+const bfKurzname = (id) => (bstById(id) ? bstById(id).name.replace(/^\S+\s+/, '') : id);
+/* Betriebsstellen hinter einem Nachbarn (höchstens drei Schritte weit, ohne über st zurückzugehen), nächste zuerst */
+function bfHinter(st, n) {
+  const gesehen = new Set([st, n]); const aus = []; let rand = [n];
+  for (let schritt = 0; schritt < 3 && rand.length; schritt++) {
+    const neu = [];
+    for (const x of rand) for (const y of bfNachbarn(x)) if (!gesehen.has(y)) { gesehen.add(y); aus.push(y); neu.push(y); }
+    rand = neu;
+  }
+  return aus;
+}
+/* Optionen für „Von“ (entfernteste zuerst, wie in den Fahrplänen) und „Nach“ (nächste zuerst) */
+function ortGruppen(st, art) {
+  const nb = bfNachbarn(st);
+  const kette = (n, x) => (art === 'von' ? bfKurzname(x) + ' - ' + bfKurzname(n) : bfKurzname(n) + ' - ' + bfKurzname(x));
+  const ketten = nb.flatMap((n) => bfHinter(st, n).map((x) => kette(n, x)));
+  const fern = Object.values(BF_NAME).filter((id) => id !== st && !nb.includes(id)).map(bfKurzname);
+  return [{ name: 'Diese Betriebsstelle', items: [bfKurzname(st)] }, { name: 'Nachbar', items: nb.map(bfKurzname) },
+    { name: 'Weiter entfernt', items: fern }, { name: 'In Klammern', items: [...nb.map(bfKurzname), ...fern].map((n) => '(' + n + ')') },
+    { name: 'Über einen Nachbarn hinaus', items: ketten }].filter((g) => g.items.length);
+}
+const TAGE_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+function tageGruppen() {
+  const bereich = []; const paar = [];
+  for (let i = 0; i < TAGE_KURZ.length; i++) for (let j = i + 1; j < TAGE_KURZ.length; j++) { bereich.push(TAGE_KURZ[i] + ' - ' + TAGE_KURZ[j]); paar.push(TAGE_KURZ[i] + ' + ' + TAGE_KURZ[j]); }
+  const gruppen = [{ name: 'Allgemein', items: ['tgl', 'W', 'S'] }, { name: 'Einzeltag', items: [...TAGE_KURZ] }, { name: 'Von bis', items: bereich }, { name: 'Zwei Tage', items: paar }];
+  // Schreibweisen aus den vorhandenen Fahrplänen (z. B. „Mi - Fr + S“, „W (Sa)“), häufigste zuerst
+  const bekannt = new Set(gruppen.flatMap((g) => g.items)); const zaehl = new Map();
+  for (const t of daten.fahrplaene) for (const z of t.zeilen) if (z.tage && !bekannt.has(z.tage)) zaehl.set(z.tage, (zaehl.get(z.tage) || 0) + 1);
+  const weitere = [...zaehl.entries()].sort((a, c) => c[1] - a[1]).map((e) => e[0]);
+  if (weitere.length) gruppen.push({ name: 'Weitere aus den Fahrplänen', items: weitere });
+  return gruppen;
+}
+const freiZellen = new WeakMap(); // Zeile oder Tabelle -> Felder, die gerade als freies Textfeld bearbeitet werden
+/* Auswahlliste in einer Tabellenzelle. Ein bisheriger Wert, der nicht in der Liste steht, bleibt wählbar; „Anderer Wert …“ öffnet ein Textfeld. */
+function wahlZelle(z, key, label, gruppen, leer) {
+  const cur = z[key] || '';
+  const alle = gruppen.flatMap((g) => g.items);
+  const frei = freiZellen.get(z) || freiZellen.set(z, new Set()).get(z);
+  const eingabe = (e) => { z[key] = e.target.value; aenderung(); };
+  if (!alle.length || frei.has(key)) {
+    return h('div', { class: 'ed-frei' }, h('input', { type: 'text', value: cur, 'aria-label': label, oninput: eingabe }),
+      alle.length ? h('button', { class: 'knopf', type: 'button', title: 'Zurück zur Auswahlliste', 'aria-label': 'Zurück zur Auswahlliste', onclick: () => { frei.delete(key); render(); } }, '▾') : null);
+  }
+  const opt = (v) => h('option', { value: v, selected: v === cur }, v);
+  return h('select', { 'aria-label': label, onchange: (e) => { if (e.target.value === '__frei') { frei.add(key); render(); return; } z[key] = e.target.value; aenderung(); } },
+    h('option', { value: '', selected: !cur }, leer || '–'),
+    cur && !alle.includes(cur) ? h('option', { value: cur, selected: true }, cur + ' (bisher)') : null,
+    gruppen.map((g) => h('optgroup', { label: g.name }, g.items.map(opt))),
+    h('option', { value: '__frei' }, 'Anderer Wert …'));
+}
+function zeilen(liste, spalten, neu, klasse) {
   return h('div', {},
-    h('div', { class: 'tab-wrap' }, h('table', { class: 'ed-zeilen' },
+    h('div', { class: 'tab-wrap' }, h('table', { class: 'ed-zeilen' + (klasse ? ' ' + klasse : '') },
       h('thead', {}, h('tr', {}, spalten.map((s) => h('th', { scope: 'col' }, s.label)), h('th', {}, ''))),
       h('tbody', {}, liste.map((z, i) => h('tr', {},
-        spalten.map((s) => h('td', {}, h('input', { type: 'text', value: z[s.key] || '', 'aria-label': s.label, oninput: (e) => { z[s.key] = e.target.value; aenderung(); } }))),
+        spalten.map((s) => h('td', {}, s.wahl ? wahlZelle(z, s.key, s.label, s.wahl(z), s.leer) : h('input', { type: 'text', value: z[s.key] || '', 'aria-label': s.label, oninput: (e) => { z[s.key] = e.target.value; aenderung(); } }))),
         h('td', {}, h('button', { class: 'knopf knopf-gefahr', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { liste.splice(i, 1); neuZeichnen(); } }, 'Löschen'))))))),
     h('button', { class: 'knopf', type: 'button', onclick: () => { liste.push(neu()); neuZeichnen(); } }, 'Zeile hinzufügen'));
 }
@@ -1274,6 +1382,8 @@ function seiteBearbeiten() {
     dbStand ? h('p', { class: 'leise klein' }, 'Gespeicherter Stand: Version ' + dbStand.version + (dbStand.von ? ' von ' + dbStand.von : '') + ', ' + datumDe(dbStand.geaendert) + '.') : null,
     dbLeer ? h('div', { class: 'leer' }, h('p', {}, 'Die Datenbank ist noch leer, im Moment sieht jeder den Stand der mitgelieferten Datei.'),
       istAdmin() ? h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: dbAusDatei }, 'Stand aus der Datei in die Datenbank übernehmen') : h('p', {}, 'Das kann ein Admin erledigen.')) : null,
+
+    vordruckBereich(),
 
     aufklapp('stoer', 'ed-sektion', 'Störungen (' + daten.stoerungen.length + ')',
       h('p', { class: 'leise text' }, 'Eine Störung gehört zu einem Element. Die Klappe übernimmt sie vom Element, außer du trägst hier eine andere ein.'),
@@ -1337,6 +1447,8 @@ function seiteBearbeiten() {
         feld('Strecke', b, 'strecke', 'select', [{ value: 'hauptbahn', text: 'Hauptbahn' }, { value: 'nebenbahn', text: 'Nebenbahn' }]),
         h('h3', {}, 'Stellwerke'), zeilen(b.stellwerke, [{ key: 'name', label: 'Name' }, { key: 'bauform', label: 'Bauform' }], () => ({ name: '', bauform: '' })),
         feld('Streckenblock', b, 'streckenblock', 'textarea'),
+        h('label', { class: 'feld' }, h('span', {}, 'Gleise dieser Betriebsstelle, durch Komma getrennt (Auswahl in den Fahrplantabellen)'),
+          h('input', { type: 'text', value: gleiseVon(b).join(', '), oninput: (e) => { b.gleise = e.target.value.split(',').map((t) => t.trim()).filter(Boolean); aenderung(); } })),
         feld('Geschichte', b, 'historie', 'textarea'),
         h('h3', {}, 'Eigene Zeilen im Datenblatt'), zeilen(b.datenblatt, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' })),
         h('h3', { style: 'margin-top:1rem' }, 'Belegte Zusatzangaben im Datenblatt'), zeilen(b.stammdaten, [{ key: 'feld', label: 'Angabe' }, { key: 'wert', label: 'Wert' }], () => ({ feld: '', wert: '' })),
@@ -1377,19 +1489,7 @@ function seiteBearbeiten() {
         const t = { id: neueId('fp'), betriebsstelle: zustand.bst || daten.betriebsstellen[0].id, fenster: '', tage: '', datei: '', zeilen: [] };
         daten.fahrplaene.push(t); offen.add('fp-' + t.id); neuZeichnen();
       } }, 'Neue Fahrplantabelle')),
-      daten.fahrplaene.map((t) => aufklapp('fp-' + t.id, 'ed-eintrag', (bstById(t.betriebsstelle)?.kuerzel || '?') + ': ' + t.fenster + (t.tage ? ' · ' + t.tage : '') + ' (' + t.zeilen.length + ' Züge)',
-        feld('Betriebsstelle', t, 'betriebsstelle', 'select', bstOptionenAlle()),
-        feld('Zeitfenster, z. B. 09–11 Uhr', t, 'fenster'),
-        feld('Verkehrstage dieser Tabelle, z. B. Mo + Do', t, 'tage'),
-        zeilen(t.zeilen, [{ key: 'zug', label: 'Zugart' }, { key: 'nr', label: 'Nr.' }, { key: 'tage', label: 'Tage' }, { key: 'an', label: 'An' }, { key: 'ab', label: 'Ab' }, { key: 'gleis', label: 'Gleis' }, { key: 'durch', label: 'Durchfahrt' }, { key: 'von', label: 'Von' }, { key: 'nach', label: 'Nach' }, { key: 'bem', label: 'Bemerkung' }],
-          () => ({ zug: '', nr: '', tage: '', an: '', ab: '', gleis: '', durch: '', von: '', nach: '', bem: '' })),
-        h('div', { class: 'knopfreihe' },
-          h('button', { class: 'knopf', type: 'button', onclick: () => druckeFahrplaene(bstById(t.betriebsstelle) || daten.betriebsstellen[0], [t]) }, 'Vorschau und Druck'),
-          h('button', { class: 'knopf', type: 'button', onclick: () => {
-            const k = klon(t); k.id = neueId('fp'); k.fenster = (k.fenster || '') + ' (Kopie)'; k.datei = '';
-            daten.fahrplaene.splice(daten.fahrplaene.indexOf(t) + 1, 0, k); offen.add('fp-' + k.id); neuZeichnen();
-          } }, 'Tabelle kopieren')),
-        loeschKnopf('Diese Fahrplantabelle löschen?', () => daten.fahrplaene.splice(daten.fahrplaene.indexOf(t), 1))))),
+      daten.fahrplaene.map((t) => fahrplanEintrag(t))),
 
     aufklapp('anlage', 'ed-sektion', 'Über das Betriebsfeld',
       feld('Kurzbeschreibung', daten.anlage, 'kurz', 'textarea'),
@@ -1406,6 +1506,36 @@ function seiteBearbeiten() {
 
     kontenBereich(),
     lehrerVerwaltung());
+}
+
+/* Ein Fahrplan im Editor. Der Inhalt wird erst beim Öffnen aufgebaut, sonst entstehen bei 38 Tabellen über 100.000 Elemente. */
+function fahrplanEintrag(t) {
+  const schluessel = 'fp-' + t.id; const gebaut = offen.has(schluessel);
+  const kopf = (bstById(t.betriebsstelle)?.kuerzel || '?') + ': ' + t.fenster + (t.tage ? ' · ' + t.tage : '') + ' (' + t.zeilen.length + ' Züge)';
+  const koerper = () => {
+  const tg = tageGruppen();
+  return [
+          feld('Betriebsstelle', t, 'betriebsstelle', 'select', bstOptionenAlle()),
+          feld('Zeitfenster, z. B. 09–11 Uhr', t, 'fenster'),
+          h('div', { class: 'feld' }, h('span', {}, 'Verkehrstage dieser Tabelle (leer = alle Tage)'), wahlZelle(t, 'tage', 'Verkehrstage dieser Tabelle', tg, 'alle Tage')),
+          h('p', { class: 'leise klein' }, 'Von, Nach, Tage und Gleis wählst du aus einer Liste: Von und Nach zeigen die Nachbarn von ' + (bstById(t.betriebsstelle)?.name || 'dieser Betriebsstelle') + ', Gleis die Gleise dieser Betriebsstelle. Was nicht in der Liste steht, geht über „Anderer Wert …“.'),
+          zeilen(t.zeilen, [{ key: 'zug', label: 'Zugart' }, { key: 'nr', label: 'Nr.' }, { key: 'tage', label: 'Tage', wahl: () => tg, leer: 'täglich/leer' }, { key: 'an', label: 'An' }, { key: 'ab', label: 'Ab' },
+            { key: 'gleis', label: 'Gleis', wahl: () => { const l = gleiseVon(bstById(t.betriebsstelle)); return l.length ? [{ name: 'Gleise ' + (bstById(t.betriebsstelle)?.name || ''), items: l }] : []; }, leer: '–' },
+            { key: 'durch', label: 'Durchfahrt' },
+            { key: 'von', label: 'Von', wahl: () => ortGruppen(t.betriebsstelle, 'von'), leer: '–' }, { key: 'nach', label: 'Nach', wahl: () => ortGruppen(t.betriebsstelle, 'nach'), leer: '–' }, { key: 'bem', label: 'Bemerkung' }],
+            () => ({ zug: '', nr: '', tage: '', an: '', ab: '', gleis: '', durch: '', von: '', nach: '', bem: '' }), 'ed-fahrplan'),
+          h('div', { class: 'knopfreihe' },
+            h('button', { class: 'knopf', type: 'button', onclick: () => druckeFahrplaene(bstById(t.betriebsstelle) || daten.betriebsstellen[0], [t]) }, 'Vorschau und Druck'),
+            h('button', { class: 'knopf', type: 'button', onclick: () => {
+              const k = klon(t); k.id = neueId('fp'); k.fenster = (k.fenster || '') + ' (Kopie)'; k.datei = '';
+              daten.fahrplaene.splice(daten.fahrplaene.indexOf(t) + 1, 0, k); offen.add('fp-' + k.id); neuZeichnen();
+            } }, 'Tabelle kopieren')),
+          loeschKnopf('Diese Fahrplantabelle löschen?', () => daten.fahrplaene.splice(daten.fahrplaene.indexOf(t), 1))
+  ];
+  };
+  const el = aufklapp(schluessel, 'ed-eintrag', kopf, ...(gebaut ? koerper() : [h('p', { class: 'leise klein' }, 'Wird beim Öffnen geladen …')]));
+  if (!gebaut) el.addEventListener('toggle', () => { if (el.open) render(); });
+  return el;
 }
 
 /* Seite „Das Betriebsfeld“: Eckdaten, Geschichte, Finanzierung, Probleme, Ziele, Funktionsweise, Offenes */
