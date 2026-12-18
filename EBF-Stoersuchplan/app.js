@@ -891,7 +891,7 @@ function bildBlock(b, tabellen) {
     h('p', { class: 'klein' }, h('button', { class: 'knopf', type: 'button', onclick: zeigeGesamt }, 'Gesamtstrecke ansehen')),
     bfLegende(),
     h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten verbunden, ' + grafik.offen + ' ohne Gegenstelle. ' + bfHinweisTage() + BF_HINWEIS
-      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: Adorf, Hörsel und Langmoor vollständig; Tessin und Schönhausen nur mit den aus der Grafik abgeleiteten, eindeutig zuordenbaren Zügen.' : '')));
+      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: Adorf, Hörsel und Langmoor aus den Fahrplantabellen; Tessin und Schönhausen aus den Minuten in der Grafik, dort ohne Gleisangabe. Für den Nebenring gibt es keinen Mittellastfahrplan.' : '')));
 }
 function bildfahrplan(b, t, quelle, fenster, info) {
   const id = b.id; const [links, rechts] = BF_SEITEN[id];
@@ -1072,8 +1072,8 @@ function seiteGesamt() {
     grafik ? grafik.wrap : leer('Für diese Quelle gibt es keinen Fahrplan.', false),
     info,
     bfLegende(),
-    grafik ? h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten zwischen zwei Betriebsstellen verbunden, ' + grafik.offen + ' ohne Gegenstelle. Der Ring ist aufgeschnitten, Adorf steht links und rechts. Die Abstände der Spalten sind gleich und nicht maßstäblich. ' + bfHinweisTage() + BF_HINWEIS
-      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: Adorf, Hörsel und Langmoor liegen vollständig vor, Tessin und Schönhausen nur teilweise (aus der Grafik abgeleitet); übrige Abschnitte und die Streckenbereiche (SBK) sind leer.' : '')) : null);
+    grafik ? h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten zwischen zwei Betriebsstellen verbunden, ' + grafik.offen + ' ohne Gegenstelle. Der Ring ist aufgeschnitten, Adorf steht links und rechts. Beim Hauptring stehen die Spalten im Abstand der Kilometer, beim Nebenring gleich weit auseinander. ' + bfHinweisTage() + BF_HINWEIS
+      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: Adorf, Hörsel und Langmoor aus den Fahrplantabellen, Tessin und Schönhausen aus den Minuten in der Grafik (ohne Gleisangabe). Die Streckenblockstellen (SBK) zwischen Hörsel und Adorf fehlen noch.' : '')) : null);
 }
 
 /* ---------- Reiter 3: Störsuche ---------- */
