@@ -1,5 +1,5 @@
 /* Offline-Speicher: App-Dateien zuerst aus dem Cache, daten.json immer zuerst aus dem Netz. */
-const CACHE = 'ebf-stoersuche-v35';
+const CACHE = 'ebf-stoersuche-v36';
 const DATEIEN = ['./', 'index.html', 'styles.css', 'app.js', 'vordrucke.js', 'daten.json', 'manifest.webmanifest', 'icon.svg', 'fachschule-gotha-logo.jpg'];
 
 self.addEventListener('install', (e) => {
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Pläne und Bilder: einmal angesehen, danach auch ohne Netz da
+  // PlÃ¤ne und Bilder: einmal angesehen, danach auch ohne Netz da
   if (url.pathname.includes('/plaene/')) {
     e.respondWith(caches.match(e.request).then((treffer) => treffer || fetch(e.request).then((antwort) => {
       if (antwort.ok) { const kopie = antwort.clone(); caches.open(CACHE).then((c) => c.put(e.request, kopie)); }
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Seitenaufrufe mit ?raum=… auf die zwischengespeicherte index.html abbilden
+  // Seitenaufrufe mit ?raum=â€¦ auf die zwischengespeicherte index.html abbilden
   const schluessel = e.request.mode === 'navigate' && url.pathname.endsWith('/') ? 'index.html' : e.request;
   e.respondWith(caches.match(schluessel, { ignoreSearch: true }).then((treffer) => {
     const netz = fetch(e.request).then((antwort) => {

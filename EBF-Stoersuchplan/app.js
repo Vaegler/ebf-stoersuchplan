@@ -395,10 +395,19 @@ function datenblattZeilen(b) {
 }
 
 /* Bild mit Unterschrift, Antippen öffnet es groß */
-/* Die Lagepläne liegen zusätzlich als Vektorgrafik (SVG) vor: beim Hineinzoomen bleibt alles scharf. */
-const PLAN_SVG = ['adorf', 'bk-gruen', 'bk-heide', 'carolafels', 'hoersel', 'langmoor', 'muehlbach', 'neben', 'schoenhausen', 'tessin'];
+/* Alle Pläne liegen zusätzlich als Vektorgrafik (SVG) vor: beim Hineinzoomen bleibt alles scharf.
+   In den Daten stehen weiter die alten .png/.jpg-Namen, die App nimmt dafür die SVG. */
+const PLAN_SVG = ['adorf', 'bk-gruen', 'bk-heide', 'carolafels', 'hoersel', 'langmoor', 'muehlbach', 'neben', 'schoenhausen', 'tessin',
+  'adorf-lageplan-bebu', 'adorf-pultplan', 'adorf-signaltabelle', 'adorf-stellpult', 'adorf-verschlussplan',
+  'carolafels-bedienung', 'carolafels-pultplan', 'carolafels-stellpult', 'carolafels-tabellen',
+  'hoersel-pultplan', 'hoersel-signaltabelle', 'hoersel-stellpult', 'hoersel-verschlussplan',
+  'langmoor-verschlussplan-b2', 'langmoor-verschlussplan-w1',
+  'muehlbach-bedienung', 'muehlbach-pultplan', 'muehlbach-stellpult', 'muehlbach-tabellen',
+  'neben-bedienung', 'neben-leuchtschaltbild-pultplan', 'neben-leuchtschaltbild', 'neben-pultplan', 'neben-stellpult', 'neben-tabellen',
+  'schoenhausen-verschlussplan-b1', 'schoenhausen-verschlussplan-w2',
+  'tessin-pultplan', 'tessin-signaltabelle', 'tessin-stellpult', 'uebersichtsplan-2025'];
 function bildFigur(src, alt, text) {
-  const m = /^plaene\/([a-z-]+)\.png$/.exec(src || '');
+  const m = /^plaene\/([a-z0-9-]+)\.(png|jpg)$/.exec(src || '');
   if (m && PLAN_SVG.includes(m[1])) src = 'plaene/' + m[1] + '.svg';
   return h('figure', { class: 'gleisplan', style: 'margin:0' },
     h('a', { href: src, target: '_blank', rel: 'noopener' }, h('img', { src, alt, loading: 'lazy' })),
