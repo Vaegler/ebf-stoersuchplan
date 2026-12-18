@@ -1406,7 +1406,7 @@ function lehrerVerwaltung() {
         h('button', { class: 'knopf', type: 'button', onclick: exportiere }, 'Sicherung herunterladen (daten.json)'),
         istAdmin() ? h('button', { class: 'knopf', type: 'button', onclick: importiere }, 'Sicherung einlesen (als Entwurf)') : null,
         istAdmin() ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: dbAusDatei }, 'Alles auf die mitgelieferte daten.json zurücksetzen') : null),
-      istAdmin() ? [
+      istAdmin() ? h('div', {},
         h('h3', { style: 'margin-top:1.4rem' }, 'Konten'),
         h('p', { class: 'leise text' }, 'Admins verwalten die Konten, Fachlehrer ändern Inhalte. Anmelden geht mit Name und Passwort (mindestens 8 Zeichen).'),
         h('ul', { class: 'ed-verlauf' }, konten.map((k) => h('li', {}, k.name + ' (' + (k.rolle === 'admin' ? 'Admin' : 'Fachlehrer') + ') ',
@@ -1419,7 +1419,7 @@ function lehrerVerwaltung() {
             if (!confirm(k.name + ' löschen? Das Konto kann sich danach nicht mehr anmelden.')) return;
             try { await dbFetch('/rest/v1/rpc/lehrer_loeschen', { method: 'POST', body: JSON.stringify({ p_name: k.name }) }, true); zeichne(); } catch (f) { fehler(f); }
           } }, 'Löschen')))),
-        neuesKonto(zeichne, fehler)] : null);
+        neuesKonto(zeichne, fehler)) : null);
   };
   zeichne();
   return aufklapp('lehrer', 'ed-sektion', istAdmin() ? 'Versionen, Sicherung und Konten' : 'Versionen und Sicherung', box);
