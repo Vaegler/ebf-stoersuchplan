@@ -243,12 +243,12 @@ function render() {
   const ziel = $('#inhalt');
   const inhalt = zustand.seite === 'anmeldung' ? seiteAnmeldung() : zustand.seite === 'bildfahrplan' ? seiteGesamt() : zustand.seite === 'betriebsfeld' ? seiteBetriebsfeld() : { raum: seiteRaum, unterlagen: seiteUnterlagen, stoersuche: seiteStoersuche, bearbeiten: seiteBearbeiten }[zustand.reiter]();
   ziel.replaceChildren(inhalt);
-  $('#fuss').replaceChildren(
+  $('#fuss').replaceChildren(...[
     h('span', {}, 'Datenstand ' + (daten.meta.stand || 'unbekannt') + (dbStand ? ', Version ' + dbStand.version : '') + (sitzung && entwurf ? ' (mit nicht gespeicherten Änderungen)' : '')),
     sitzung ? h('span', {}, 'Angemeldet: ' + sitzung.name + (istAdmin() ? ' (Admin)' : '')) : null,
     sitzung ? h('button', { class: 'knopf', type: 'button', onclick: () => { if (entwurf && !confirm('Es gibt nicht gespeicherte Änderungen. Trotzdem abmelden? Sie bleiben auf diesem Gerät erhalten, bis du dich wieder anmeldest.')) return; abmelden(); entwurf = null; daten = klon(basis); ergaenze(daten, basis); zustand.reiter = 'raum'; baueKopf(); render(); } }, 'Abmelden') : null,
     h('a', { class: 'knopf', href: 'qr.html' }, 'QR-Codes drucken')
-  );
+  ].filter(Boolean));
   document.title = (raumById(zustand.raum) ? raumById(zustand.raum).name + ' – ' : '') + 'Störsuchplan EBF Gotha';
 }
 
