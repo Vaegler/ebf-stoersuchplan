@@ -299,6 +299,7 @@ function seiteRaum() {
         daten.anlage.betriebsfeld ? h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeBetriebsfeld }, 'Geschichte und Funktionsweise lesen')) : null),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Räume'), raumGitter()),
       uebersichtsplanAbschnitt(),
+      streckenbandUebersicht(),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Bildfahrplan'),
         h('p', { class: 'text' }, 'Zeit und Weg in einem Diagramm, für alle Betriebsstellen eines Rings. Grundlage sind die Übungsfahrpläne und der Mittellastfahrplan.'),
         h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeGesamt }, 'Bildfahrplan Gesamtstrecke'))),
@@ -459,6 +460,21 @@ function streckenbuchBlock(b) {
     s.offen ? h('p', { class: 'klein', style: 'margin:.8rem' }, h('strong', {}, 'Noch offen: '), s.offen) : null);
 }
 
+/* Streckenband einer Betriebsstelle: Kilometerplan mit Signalen, Weichen, Bahnsteigen, Sizu und Fazu (streckenband.js) */
+function streckenbandBlock(b) {
+  const z = window.Streckenband && Streckenband.detail(b.id);
+  if (!z) return h('div', {}, h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Streckenband'), leer('Für ' + b.name + ' liegen im Streckenband keine einzelnen Kilometerangaben vor.', false));
+  const gl = Streckenband.hatGleis(b.id) ? Streckenband.gleisansicht(b.id) : null;
+  if (!gl) return h('div', {}, h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Streckenband'), z);
+  return h('div', {}, h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Gleisansicht mit Weichen, Signalen und Kilometern'), gl,
+    h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Streckenband (Kilometerplan)'), z);
+}
+function streckenbandUebersicht() {
+  if (!window.Streckenband) return null;
+  return h('section', { class: 'abschnitt' }, h('h2', {}, 'Streckenband Hauptring'),
+    h('p', { class: 'text' }, 'Der ganze Hauptring auf einer Linie: Betriebsstellen mit Kilometer, darüber und darunter die Signale beider Richtungen, dazu Streckenblock und Haltepunkte. Die Einzelheiten je Betriebsstelle stehen unter „Datenblätter & Pläne“.'),
+    Streckenband.uebersicht());
+}
 function seiteUnterlagen() {
   const raum = raumById(zustand.raum);
   const bsts = (raum ? raum.betriebsstellen : daten.betriebsstellen.map((b) => b.id)).map(bstById).filter(Boolean);
@@ -471,6 +487,7 @@ function seiteUnterlagen() {
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Datenblatt'),
       h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, datenblattZeilen(b).map((z) => h('tr', {}, h('th', { scope: 'row' }, z.feld), h('td', {}, z.wert)))))),
       h('p', { class: 'leise klein' }, 'Weichen, Signale und Gleise kommen aus den Elementen der App. Längen und Kilometer stehen so in den Unterlagen (Streckenband, Signalübersicht, Laborkonzeption 1995, bei Hörsel auch Streckenbuch, Signaltabelle und Verschlussplan). Gemessen wurde nichts.'),
+      streckenbandBlock(b),
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Gleisplan'),
       b.gleisplan
         ? bildFigur(b.gleisplan, 'Gleisplan ' + b.name)
@@ -508,6 +525,31 @@ function fpLabel(t, alle) {
   if (alle.filter((x) => basis(x) === s).length > 1) s += ' (Stand ' + (t.datei || '').slice(0, 10) + ')';
   return s;
 }
+/* Fahrpläne einer Betriebsstelle als Ordner: Übungsfahrpläne oder Mittellastfahrplan, darunter die Uhrzeiten, darunter die einzelnen Fahrpläne (nach Verkehrstagen) */
+const ordnerOffen = new Set(); const ordnerStart = new Set();
+const istMittellast = (t) => /Mittellast/.test(t.fenster);
+const fpFenster = (f) => String(f).replace(/\s*·\s*Mittellast/, '');
+function fpTage(x, alle) {
+  const basis = (y) => (y.tage || 'täglich') + (/\+QMCH/.test(y.datei || '') ? ' · mit Mühlbach' : '');
+  let s = basis(x);
+  if (alle.filter((y) => basis(y) === s).length > 1) s += ' (Stand ' + (x.datei || '').slice(0, 10) + ')';
+  return s;
+}
+function fpGewaehlt(b, tabellen) { return tabellen.find((x) => x.id === fpAuswahl[b.id]) || tabellen.find((x) => !istMittellast(x)) || tabellen[0]; }
+function fahrplanOrdner(b, tabellen, t) {
+  const gruppen = [['Übungsfahrpläne', tabellen.filter((x) => !istMittellast(x))], ['Mittellastfahrplan 2012', tabellen.filter(istMittellast)]].filter((g) => g[1].length);
+  const sch = (g, f) => b.id + '|' + g + '|' + f;
+  if (!ordnerStart.has(b.id)) { ordnerStart.add(b.id); for (const [g, liste] of gruppen) if (liste.includes(t)) { ordnerOffen.add(sch(g, '')); ordnerOffen.add(sch(g, t.fenster)); } }
+  const ordner = (key, titel, klasse, ...inhalt) => h('details', { class: klasse, open: ordnerOffen.has(key), ontoggle: (e) => { if (e.target !== e.currentTarget) return; e.target.open ? ordnerOffen.add(key) : ordnerOffen.delete(key); } }, h('summary', {}, titel), ...inhalt);
+  return h('div', { class: 'fp-ordner', role: 'group', 'aria-label': 'Fahrpläne von ' + b.name }, gruppen.map(([g, liste]) => {
+    const fenster = [...new Set(liste.map((x) => x.fenster))].sort((a, c) => parseInt(a, 10) - parseInt(c, 10));
+    return ordner(sch(g, ''), g + ' (' + liste.length + ')', 'fp-o1', fenster.map((f) => {
+      const inF = liste.filter((x) => x.fenster === f);
+      return ordner(sch(g, f), fpFenster(f) + ' (' + inF.length + ')', 'fp-o2', h('div', { class: 'fp-wahl' }, inF.map((x) =>
+        h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(x === t), onclick: () => { fpAuswahl[b.id] = x.id; render(); } }, fpTage(x, inF)))));
+    }));
+  }));
+}
 function fahrplanBlock(b) {
   const tabellen = (daten.fahrplaene || []).filter((t) => t.betriebsstelle === b.id);
   if (!tabellen.length) return leer('Für ' + b.kuerzel + ' ist noch kein Übungsfahrplan eingetragen.', true);
@@ -516,14 +558,14 @@ function fahrplanBlock(b) {
     [['tabelle', 'Tabelle'], ['bild', 'Bildfahrplan']].concat(tabellen.some((x) => !/Mittellast/.test(x.fenster) && x.zeilen.some((z) => z.gleis)) ? [['gleis', 'Gleisbelegung']] : []).map(([k, text]) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(ansicht === k), onclick: () => { fpAnsicht[b.id] = k; render(); } }, text))) : null;
   if (ansicht === 'bild') return h('div', { class: 'fp' }, umschalter, bildBlock(b, tabellen));
   if (ansicht === 'gleis') return h('div', { class: 'fp' }, umschalter, gleisBlock(b, tabellen));
-  const t = tabellen.find((x) => x.id === fpAuswahl[b.id]) || tabellen[0];
+  const t = fpGewaehlt(b, tabellen);
   const durch = t.zeilen.some((z) => z.durch);
   const zeit = (v) => (v ? h('span', { class: /^(durch|\()/.test(v) ? 'fp-zeit fp-neben' : 'fp-zeit' }, v) : h('span', { class: 'fp-leer' }, '–'));
   const spalten = ['Zug', 'Tage'].concat(durch ? ['Durchfahrt'] : ['An', 'Ab', 'Gleis'], ['Von', 'Nach', 'Bemerkung']);
   return h('div', { class: 'fp' },
     umschalter,
-    h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Fahrplan von ' + b.name + ' wählen' }, tabellen.map((x) =>
-      h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(x === t), onclick: () => { fpAuswahl[b.id] = x.id; render(); } }, fpLabel(x, tabellen)))),
+    fahrplanOrdner(b, tabellen, t),
+    h('p', { class: 'fp-aktiv' }, (istMittellast(t) ? 'Mittellastfahrplan 2012' : 'Übungsfahrplan') + ' · ' + fpFenster(t.fenster) + ' · ' + fpTage(t, tabellen.filter((x) => x.fenster === t.fenster && istMittellast(x) === istMittellast(t)))),
     h('div', { class: 'tab-wrap' }, h('table', { class: 'fp-tab' },
       h('thead', {}, h('tr', {}, spalten.map((s) => h('th', { scope: 'col' }, s)))),
       h('tbody', {}, t.zeilen.map((z) => h('tr', {},
@@ -617,8 +659,9 @@ const BF_NAME = { 'Hörsel': 'hoersel', 'Adorf': 'adorf', 'Tessin': 'tessin', 'S
 const BF_KANTEN = [['adorf', 'hoersel'], ['hoersel', 'langmoor'], ['langmoor', 'schoenhausen'], ['schoenhausen', 'tessin'], ['tessin', 'adorf'], ['adorf', 'carolafels'], ['carolafels', 'neben'], ['neben', 'muehlbach'], ['muehlbach', 'tessin']];
 /* je Betriebsstelle: [Nachbarn links (nah zuerst), Nachbarn rechts (nah zuerst)] */
 const BF_SEITEN = {
-  adorf: [['hoersel', 'carolafels'], ['tessin']], hoersel: [['adorf'], ['langmoor']], langmoor: [['hoersel'], ['schoenhausen']],
-  schoenhausen: [['langmoor'], ['tessin']], tessin: [['schoenhausen'], ['adorf', 'muehlbach']], carolafels: [['adorf'], ['neben']],
+  /* Hauptring in Kilometer-Reihenfolge wie im Mittellastfahrplan 2012: Adorf 0, Tessin 10,2, Schönhausen 20, Langmoor 24,2, Hörsel 33,4, Adorf 51,1 */
+  adorf: [['hoersel', 'carolafels'], ['tessin']], hoersel: [['langmoor'], ['adorf']], langmoor: [['schoenhausen'], ['hoersel']],
+  schoenhausen: [['tessin'], ['langmoor']], tessin: [['adorf', 'muehlbach'], ['schoenhausen']], carolafels: [['adorf'], ['neben']],
   neben: [['carolafels'], ['muehlbach']], muehlbach: [['neben'], ['tessin']],
 };
 const bfNachbarn = (x) => BF_KANTEN.filter((k) => k.includes(x)).map((k) => (k[0] === x ? k[1] : k[0]));
@@ -700,8 +743,10 @@ function bfZeichnung(d, info) {
   const { spalten, mitte, tA, tE } = d;
   const X0 = 50; const XR = 50; const PPM = 8; const OBEN = 10; const KOPF = 40;
   const SP = Math.max(d.SP, Math.floor((bfVerfuegbar() - X0 - XR) / spalten.length)); // wenige Betriebsstellen: Spalten aufweiten, bis die Breite gefüllt ist
-  const breite = X0 + spalten.length * SP + XR; const hoehe = OBEN + (tE - tA) * PPM + 12;
-  const cx = (i) => X0 + SP * (i + 0.5); const y = (m) => OBEN + (m - tA) * PPM;
+  // Mit Kilometerangaben (d.kmPos) stehen die Spalten im Abstand ihrer Kilometer, wie im Mittellastfahrplan; sonst gleichmäßig
+  const PKM = d.kmPos ? Math.max(24, Math.floor((bfVerfuegbar() - 2 * X0 - 2 * XR) / (d.kmPos[d.kmPos.length - 1] - d.kmPos[0]))) : 0;
+  const breite = d.kmPos ? X0 + XR + 2 * 30 + (d.kmPos[d.kmPos.length - 1] - d.kmPos[0]) * PKM : X0 + spalten.length * SP + XR; const hoehe = OBEN + (tE - tA) * PPM + 12;
+  const cx = (i) => (d.kmPos ? X0 + 30 + (d.kmPos[i] - d.kmPos[0]) * PKM : X0 + SP * (i + 0.5)); const y = (m) => OBEN + (m - tA) * PPM;
   const name = (s) => (bstById(s) ? bstById(s).name.replace(/^\S+\s+/, '') : s);
   const grundtext = info.textContent;
 
@@ -709,7 +754,10 @@ function bfZeichnung(d, info) {
   const kopf = svg('svg', { width: breite, height: KOPF, viewBox: '0 0 ' + breite + ' ' + KOPF, class: 'bf-svg', 'aria-hidden': 'true' });
   spalten.forEach((s, i) => {
     if (i === mitte) kopf.append(svg('rect', { x: cx(i) - SP / 2 + 6, y: 6, width: SP - 12, height: 28, class: 'bf-kopf-mitte' }));
-    kopf.append(svg('text', { x: cx(i), y: 25, 'text-anchor': 'middle', class: i === mitte ? 'bf-kopf bf-kopf-an' : 'bf-kopf' }, name(s)));
+    let km = window.Streckenband && Streckenband.kmHauptring(s);
+    if (km && s === 'adorf' && i > 0 && spalten[0] === 'adorf' && i === spalten.length - 1) km = '51,100'; // Ringende, wie im Mittellastfahrplan
+    kopf.append(svg('text', { x: cx(i), y: km ? 20 : 25, 'text-anchor': 'middle', class: i === mitte ? 'bf-kopf bf-kopf-an' : 'bf-kopf' }, name(s)));
+    if (km) kopf.append(svg('text', { x: cx(i), y: 32, 'text-anchor': 'middle', class: i === mitte ? 'bf-kopf-km bf-kopf-km-an' : 'bf-kopf-km' }, 'km ' + km));
   });
 
   const el = svg('svg', { viewBox: '0 0 ' + breite + ' ' + hoehe, width: breite, height: hoehe, class: 'bf-svg', role: 'img', 'aria-label': d.titel });
@@ -829,16 +877,12 @@ const BF_HINWEIS = 'Fachlich heißt die Darstellung Bildliche Übersicht aus Zei
 
 function bildBlock(b, tabellen) {
   const w = bfWahl[b.id] || (bfWahl[b.id] = {});
-  const hatM = tabellen.some((t) => /Mittellast/.test(t.fenster));
-  const quelle = w.quelle === 'mittellast' && hatM ? 'mittellast' : 'uebung';
-  const liste = tabellen.filter((t) => (quelle === 'mittellast' ? /Mittellast/.test(t.fenster) : !/Mittellast/.test(t.fenster)));
   const knopf = (text, an, fn) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(an), onclick: fn }, text);
   const wahl = [];
-  if (hatM) wahl.push(h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Quelle' }, [['uebung', 'Übungsfahrplan'], ['mittellast', 'Mittellast 2012']].map(([k, text]) => knopf(text, quelle === k, () => { w.quelle = k; w.tabelle = null; render(); }))));
-  if (!liste.length) return h('div', {}, wahl, leer('Für diese Quelle gibt es hier keinen Fahrplan.', true));
-  const t = liste.find((x) => x.id === w.tabelle) || liste[0];
+  const t = fpGewaehlt(b, tabellen);
+  const quelle = istMittellast(t) ? 'mittellast' : 'uebung';
+  wahl.push(fahrplanOrdner(b, tabellen, t), h('p', { class: 'fp-aktiv' }, (quelle === 'mittellast' ? 'Mittellastfahrplan 2012' : 'Übungsfahrplan') + ' · ' + fpFenster(t.fenster) + ' · ' + fpTage(t, tabellen.filter((x) => x.fenster === t.fenster && istMittellast(x) === istMittellast(t)))));
   let fenster = t.fenster;
-  if (liste.length > 1) wahl.push(h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Zeitfenster' }, liste.map((x) => knopf(fpLabel(x, liste), x === t, () => { w.tabelle = x.id; render(); }))));
   if (fenster === 'ganztägig') {
     const opts = [];
     for (const n of BF_SEITEN[b.id].flat()) for (const x of daten.fahrplaene || []) if (x.betriebsstelle === n && x.fenster !== 'ganztägig' && !/Mittellast/.test(x.fenster) && !opts.includes(x.fenster)) opts.push(x.fenster);
@@ -855,7 +899,7 @@ function bildBlock(b, tabellen) {
     h('p', { class: 'klein' }, h('button', { class: 'knopf', type: 'button', onclick: zeigeGesamt }, 'Gesamtstrecke ansehen')),
     bfLegende(),
     h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten verbunden, ' + grafik.offen + ' ohne Gegenstelle. ' + bfHinweisTage() + BF_HINWEIS
-      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012, nur Adorf, Hörsel und Langmoor liegen als Tabelle vor.' : '')));
+      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: Adorf, Hörsel und Langmoor vollständig; Tessin und Schönhausen nur mit den aus der Grafik abgeleiteten, eindeutig zuordenbaren Zügen.' : '')));
 }
 function bildfahrplan(b, t, quelle, fenster, info) {
   const id = b.id; const [links, rechts] = BF_SEITEN[id];
@@ -899,9 +943,9 @@ function gleisBlock(b, tabellen) {
   const w = gbWahl[b.id] || (gbWahl[b.id] = {});
   const liste = tabellen.filter((t) => !/Mittellast/.test(t.fenster) && t.zeilen.some((z) => z.gleis));
   if (!liste.length) return leer('Für diese Betriebsstelle stehen in den Tabellen keine Gleisangaben.', true);
-  const t = liste.find((x) => x.id === w.tabelle) || liste[0];
+  const t = liste.find((x) => x.id === fpAuswahl[b.id]) || liste[0];
   const wahl = [];
-  if (liste.length > 1) wahl.push(h('div', { class: 'fp-wahl', role: 'group', 'aria-label': 'Zeitfenster' }, liste.map((x) => h('button', { type: 'button', class: 'fp-knopf', 'aria-pressed': String(x === t), onclick: () => { w.tabelle = x.id; render(); } }, fpLabel(x, liste)))));
+  wahl.push(fahrplanOrdner(b, liste, t), h('p', { class: 'fp-aktiv' }, 'Übungsfahrplan · ' + fpFenster(t.fenster) + ' · ' + fpTage(t, liste.filter((x) => x.fenster === t.fenster))));
   wahl.push(bfTagWahl());
   const info = h('p', { class: 'bf-info leise' }, 'Block antippen für Einzelheiten.');
   const grundtext = info.textContent;
@@ -968,7 +1012,7 @@ function gleisBlock(b, tabellen) {
 /* ---------- Bildfahrplan: Gesamtstrecke ---------- */
 /* Ein Ring wird aufgeschnitten: Adorf steht links und rechts. Aufenthalte erscheinen an beiden Adorf-Spalten, wo der Zug dort ankommt oder abfährt. */
 const BF_RINGE = {
-  haupt: { name: 'Hauptring', spalten: ['adorf', 'hoersel', 'langmoor', 'schoenhausen', 'tessin', 'adorf'] },
+  haupt: { name: 'Hauptring', spalten: ['adorf', 'tessin', 'schoenhausen', 'langmoor', 'hoersel', 'adorf'] },
   neben: { name: 'Nebenring', spalten: ['adorf', 'carolafels', 'neben', 'muehlbach', 'tessin', 'adorf'] },
 };
 const bfGesamt = { ring: 'haupt', quelle: 'uebung', fenster: null };
@@ -1008,7 +1052,8 @@ function bildfahrplanGesamt(ring, quelle, fenster, info) {
       halte.push({ r, c: i, t: ev.t, bis: ev.bis });
     }
   });
-  const z = bfZeichnung({ spalten: cols, mitte: null, tA, tE, SP: 132, titel: 'Bildfahrplan ' + ring.name + ', ' + fenster + (bfTag == null ? '' : ', ' + BF_TAGE_LANG[bfTag]), segs, stubs, halte }, info);
+  const kmPos = cols.every((c, i) => window.Streckenband && Streckenband.kmWert(c, i, n) !== null) ? cols.map((c, i) => Streckenband.kmWert(c, i, n)) : null;
+  const z = bfZeichnung({ spalten: cols, mitte: null, tA, tE, SP: 132, kmPos, titel: 'Bildfahrplan ' + ring.name + ', ' + fenster + (bfTag == null ? '' : ', ' + BF_TAGE_LANG[bfTag]), segs, stubs, halte }, info);
   const fehlen = [...new Set(cols)].filter((s) => !rows[s].length).map((s) => (bstById(s) ? bstById(s).name.replace(/^\S+\s+/, '') : s));
   return { wrap: z.wrap, verbunden: segs.length, offen: stubs.length, fehlen };
 }
@@ -1036,7 +1081,7 @@ function seiteGesamt() {
     info,
     bfLegende(),
     grafik ? h('p', { class: 'leise klein' }, grafik.verbunden + ' Fahrten zwischen zwei Betriebsstellen verbunden, ' + grafik.offen + ' ohne Gegenstelle. Der Ring ist aufgeschnitten, Adorf steht links und rechts. Die Abstände der Spalten sind gleich und nicht maßstäblich. ' + bfHinweisTage() + BF_HINWEIS
-      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: nur Adorf, Hörsel und Langmoor liegen als Tabelle vor, deshalb sind die übrigen Abschnitte leer.' : '')) : null);
+      + (quelle === 'mittellast' ? 'Mittellastfahrplan 2012: Adorf, Hörsel und Langmoor liegen vollständig vor, Tessin und Schönhausen nur teilweise (aus der Grafik abgeleitet); übrige Abschnitte und die Streckenbereiche (SBK) sind leer.' : '')) : null);
 }
 
 /* ---------- Reiter 3: Störsuche ---------- */
@@ -1338,12 +1383,20 @@ function wahlZelle(z, key, label, gruppen, leer) {
     gruppen.map((g) => h('optgroup', { label: g.name }, g.items.map(opt))),
     h('option', { value: '__frei' }, 'Anderer Wert …'));
 }
+/* Mehrzeiliges Feld in einer Tabellenzelle: wächst mit dem Text, nichts wird abgeschnitten */
+function mehrzeilig(z, key, label) {
+  const passe = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  const ta = h('textarea', { rows: 2, 'aria-label': label, class: 'ed-mehr', oninput: (e) => { z[key] = e.target.value; passe(e.target); aenderung(); } }, z[key] || '');
+  // erst nach dem Einfügen in die Seite messen, sonst ist die Höhe 0
+  requestAnimationFrame(() => passe(ta));
+  return ta;
+}
 function zeilen(liste, spalten, neu, klasse) {
   return h('div', {},
     h('div', { class: 'tab-wrap' }, h('table', { class: 'ed-zeilen' + (klasse ? ' ' + klasse : '') },
       h('thead', {}, h('tr', {}, spalten.map((s) => h('th', { scope: 'col' }, s.label)), h('th', {}, ''))),
       h('tbody', {}, liste.map((z, i) => h('tr', {},
-        spalten.map((s) => h('td', {}, s.wahl ? wahlZelle(z, s.key, s.label, s.wahl(z), s.leer) : h('input', { type: 'text', value: z[s.key] || '', 'aria-label': s.label, oninput: (e) => { z[s.key] = e.target.value; aenderung(); } }))),
+        spalten.map((s) => h('td', {}, s.wahl ? wahlZelle(z, s.key, s.label, s.wahl(z), s.leer) : s.mehrzeilig ? mehrzeilig(z, s.key, s.label) : h('input', { type: 'text', value: z[s.key] || '', 'aria-label': s.label, oninput: (e) => { z[s.key] = e.target.value; aenderung(); } }))),
         h('td', {}, h('button', { class: 'knopf knopf-gefahr', type: 'button', 'aria-label': 'Zeile löschen', onclick: () => { liste.splice(i, 1); neuZeichnen(); } }, 'Löschen'))))))),
     h('button', { class: 'knopf', type: 'button', onclick: () => { liste.push(neu()); neuZeichnen(); } }, 'Zeile hinzufügen'));
 }
@@ -1522,7 +1575,7 @@ function fahrplanEintrag(t) {
           zeilen(t.zeilen, [{ key: 'zug', label: 'Zugart' }, { key: 'nr', label: 'Nr.' }, { key: 'tage', label: 'Tage', wahl: () => tg, leer: 'täglich/leer' }, { key: 'an', label: 'An' }, { key: 'ab', label: 'Ab' },
             { key: 'gleis', label: 'Gleis', wahl: () => { const l = gleiseVon(bstById(t.betriebsstelle)); return l.length ? [{ name: 'Gleise ' + (bstById(t.betriebsstelle)?.name || ''), items: l }] : []; }, leer: '–' },
             { key: 'durch', label: 'Durchfahrt' },
-            { key: 'von', label: 'Von', wahl: () => ortGruppen(t.betriebsstelle, 'von'), leer: '–' }, { key: 'nach', label: 'Nach', wahl: () => ortGruppen(t.betriebsstelle, 'nach'), leer: '–' }, { key: 'bem', label: 'Bemerkung' }],
+            { key: 'von', label: 'Von', wahl: () => ortGruppen(t.betriebsstelle, 'von'), leer: '–' }, { key: 'nach', label: 'Nach', wahl: () => ortGruppen(t.betriebsstelle, 'nach'), leer: '–' }, { key: 'bem', label: 'Bemerkung', mehrzeilig: true }],
             () => ({ zug: '', nr: '', tage: '', an: '', ab: '', gleis: '', durch: '', von: '', nach: '', bem: '' }), 'ed-fahrplan'),
           h('div', { class: 'knopfreihe' },
             h('button', { class: 'knopf', type: 'button', onclick: () => druckeFahrplaene(bstById(t.betriebsstelle) || daten.betriebsstellen[0], [t]) }, 'Vorschau und Druck'),

@@ -473,10 +473,34 @@ dialog.frage h3 { margin-top: 0; }
 .ed-zeilen select { width: 100%; min-width: 5.5rem; font: inherit; padding: .3rem .2rem; }
 .ed-fahrplan { min-width: 70rem; }
 .ed-fahrplan input[type="text"] { min-width: 4.4rem; }
-.ed-fahrplan td:nth-child(10) input { min-width: 12rem; }
+.ed-fahrplan td:nth-child(10) { min-width: 16rem; }
+.ed-zeilen textarea.ed-mehr { width: 100%; min-width: 14rem; min-height: 2.4rem; padding: .35rem .45rem; font: inherit; line-height: 1.35; resize: vertical; overflow: hidden; box-sizing: border-box; }
 .ed-frei { display: flex; gap: .2rem; align-items: center; }
 .ed-frei input { flex: 1; min-width: 4rem; }
 .ed-frei button { padding: .25rem .45rem; font: inherit; }
 .vordruck-form { display: grid; gap: .6rem; max-width: 34rem; }
 .vordruck-form .feld input[type="number"] { max-width: 6rem; }
 .vordruck-links a { margin-right: 1rem; }
+
+/* Streckenband (streckenband.js) */
+.sb-box { margin: .4rem 0 1rem; }
+.sb-leg { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .3rem 0 .6rem; font-size: .88rem; color: var(--grau); }
+.sb-leg span { display: inline-flex; align-items: center; gap: .35rem; }
+.sb-rahmen { background: var(--blatt); border: 1px solid var(--linie); border-radius: 6px; overflow: auto; padding: .4rem; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.sb-rahmen:focus-visible { outline: 3px solid var(--blau, #0757b3); outline-offset: 2px; }
+.sb-svg { display: block; max-width: none; font-family: var(--din); }
+.bf-kopf-km { font: 400 10px var(--text); fill: #5b6661; }.bf-kopf-km-an { fill: #dfe7e2; }
+
+/* Fahrpläne als Ordner */
+.fp-ordner { margin: .4rem 0 .6rem; }
+.fp-ordner details { margin: .25rem 0; }
+.fp-ordner summary { cursor: pointer; min-height: 2.6rem; display: flex; align-items: center; gap: .5rem; padding: .3rem .6rem; border-radius: 6px; font-weight: 600; list-style: none; }
+.fp-ordner summary::-webkit-details-marker { display: none; }
+.fp-ordner summary::before { content: "▸"; display: inline-block; width: 1em; transition: transform .15s; }
+.fp-ordner details[open] > summary::before { transform: rotate(90deg); }
+.fp-o1 > summary { background: var(--kopfgrau, #e6eaee); font-size: 1.02rem; }
+.fp-o2 { margin-left: 1.2rem !important; }
+.fp-o2 > summary { font-weight: 500; border-left: 3px solid var(--linie); border-radius: 0 6px 6px 0; }
+.fp-o2 .fp-wahl { margin: .3rem 0 .4rem 1.2rem; }
+.fp-aktiv { margin: .3rem 0 .6rem; font-weight: 600; color: var(--tinte); }
+@media (prefers-reduced-motion: reduce) { .fp-ordner summary::before { transition: none; } }
