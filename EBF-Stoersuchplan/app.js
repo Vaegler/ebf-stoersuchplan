@@ -351,6 +351,20 @@ function fahrleitungBlock(b) {
     f.offen ? h('p', { class: 'klein' }, h('strong', {}, 'Noch offen: '), f.offen) : null);
 }
 
+/* Angaben aus dem Streckenbuch 2026, als Text übernommen (ohne Namen aus Titelblatt und Aktualisierungsübersicht) */
+function streckenbuchBlock(b) {
+  const s = b.streckenbuch;
+  if (!s || !(s.gruppen || []).length) return null;
+  return h('details', { class: 'fl-block' },
+    h('summary', {}, 'Streckenbuch 2026'),
+    h('p', { class: 'leise klein' }, s.stand + '. Die Angaben sind aus dem Streckenbuch übernommen und gekürzt. Maßgebend bleibt das Streckenbuch selbst.'),
+    s.gruppen.map((g) => h('div', {},
+      h('h4', { style: 'margin:.9rem .8rem .3rem' }, g.titel),
+      h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' },
+        h('tbody', {}, g.zeilen.map((z) => h('tr', {}, h('th', { scope: 'row' }, z.feld), h('td', {}, z.wert)))))))),
+    s.offen ? h('p', { class: 'klein', style: 'margin:.8rem' }, h('strong', {}, 'Noch offen: '), s.offen) : null);
+}
+
 function seiteUnterlagen() {
   const raum = raumById(zustand.raum);
   const bsts = (raum ? raum.betriebsstellen : daten.betriebsstellen.map((b) => b.id)).map(bstById).filter(Boolean);
@@ -369,6 +383,7 @@ function seiteUnterlagen() {
         : leer('Noch kein Gleisplan hinterlegt.', true),
       unterlagenBlock(b),
       fahrleitungBlock(b),
+      streckenbuchBlock(b),
       h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Übungsfahrplan'),
       fahrplanBlock(b))));
 }
@@ -386,6 +401,7 @@ function ergaenze(d, vorlage) {
       if (!b.gleisplan && vb.gleisplan) b.gleisplan = vb.gleisplan; // ältere Entwürfe kennen die Pläne noch nicht
       if (vb.fahrleitung) b.fahrleitung = klon(vb.fahrleitung); else delete b.fahrleitung;
       if (vb.unterlagen) b.unterlagen = klon(vb.unterlagen); else delete b.unterlagen;
+      if (vb.streckenbuch) b.streckenbuch = klon(vb.streckenbuch); else delete b.streckenbuch;
     }
   }
   if (d.anlage && vorlage && vorlage.anlage) {
