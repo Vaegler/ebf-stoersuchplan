@@ -211,7 +211,10 @@ function baueKopf() {
   nav.replaceChildren(...reiterListe().map((r) => h('button', {
     type: 'button', id: 'tab-' + r.id,
     onclick: () => wechsleReiter(r.id)
-  }, r.name)));
+  }, r.name)), ...(sitzung ? [] : [h('button', {
+    type: 'button', id: 'tab-anmeldung', class: 'reiter-konto',
+    onclick: () => { zustand.seite = 'anmeldung'; render(); window.scrollTo(0, 0); }
+  }, 'Lehrer-Anmeldung')]));
 }
 function wechsleReiter(id) {
   zustand.seite = null;
@@ -238,6 +241,8 @@ function renderHinweise() {
 function render() {
   schreibeUrl();
   for (const r of reiterListe()) { const b = $('#tab-' + r.id); if (!b) continue; if (zustand.seite === 'betriebsfeld' ? r.id === 'raum' : !zustand.seite && r.id === zustand.reiter) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  const kontoTab = $('#tab-anmeldung');
+  if (kontoTab) { if (zustand.seite === 'anmeldung') kontoTab.setAttribute('aria-current', 'page'); else kontoTab.removeAttribute('aria-current'); }
   $('#raumwahl').value = raumById(zustand.raum) ? zustand.raum : '';
   renderHinweise();
   const ziel = $('#inhalt');
@@ -247,6 +252,7 @@ function render() {
     h('span', {}, 'Datenstand ' + (daten.meta.stand || 'unbekannt') + (dbStand ? ', Version ' + dbStand.version : '') + (sitzung && entwurf ? ' (mit nicht gespeicherten Änderungen)' : '')),
     sitzung ? h('span', {}, 'Angemeldet: ' + sitzung.name + (istAdmin() ? ' (Admin)' : '')) : null,
     sitzung ? h('button', { class: 'knopf', type: 'button', onclick: () => { if (entwurf && !confirm('Es gibt nicht gespeicherte Änderungen. Trotzdem abmelden? Sie bleiben auf diesem Gerät erhalten, bis du dich wieder anmeldest.')) return; abmelden(); entwurf = null; daten = klon(basis); ergaenze(daten, basis); zustand.reiter = 'raum'; baueKopf(); render(); } }, 'Abmelden') : null,
+    sitzung ? null : h('button', { class: 'knopf', type: 'button', onclick: () => { zustand.seite = 'anmeldung'; render(); window.scrollTo(0, 0); } }, 'Lehrer-Anmeldung'),
     h('a', { class: 'knopf', href: 'qr.html' }, 'QR-Codes drucken')
   ].filter(Boolean));
   document.title = (raumById(zustand.raum) ? raumById(zustand.raum).name + ' – ' : '') + 'Störsuchplan EBF Gotha';
@@ -525,7 +531,34 @@ function fahrplanBlock(b) {
         h('td', { class: 'fp-tage' }, z.tage),
         durch ? h('td', {}, zeit(z.durch)) : [h('td', {}, zeit(z.an)), h('td', {}, zeit(z.ab)), h('td', {}, z.gleis ? h('span', { class: 'fp-gleis' }, z.gleis) : h('span', { class: 'fp-leer' }, '–'))],
         h('td', {}, z.von), h('td', {}, z.nach), h('td', { class: 'fp-bem' }, z.bem)))))),
-    h('p', { class: 'leise klein' }, t.zeilen.length + ' Züge. Quelle: Fahrplan für Zugmeldestelle, Datei „' + (t.datei || '') + '“. ' + (daten.fahrplan.hinweis || '')));
+    h('p', { class: 'leise klein' }, t.zeilen.length + ' Züge.' + (t.datei ? ' Quelle: Fahrplan für Zugmeldestelle, Datei „' + t.datei + '“. ' : ' ') + (daten.fahrplan.hinweis || '')),
+    h('div', { class: 'knopfreihe' },
+      h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: () => druckeFahrplaene(b, [t]) }, 'Diesen Fahrplan drucken'),
+      tabellen.length > 1 ? h('button', { class: 'knopf', type: 'button', onclick: () => druckeFahrplaene(b, tabellen) }, 'Alle ' + tabellen.length + ' Fahrpläne von ' + b.kuerzel + ' drucken') : null));
+}
+
+/* Fahrplantabellen als sauberes Druckblatt (A4 quer, eine Tabelle pro Seite), ohne Kopf, Reiter und Knöpfe */
+function druckeFahrplaene(b, tabellen) {
+  const blatt = h('div', { id: 'druckbereich' }, tabellen.map((t) => {
+    const durch = t.zeilen.some((z) => z.durch);
+    const spalten = ['Zug', 'Nr.', 'Tage'].concat(durch ? ['Durchfahrt'] : ['An', 'Ab', 'Gleis'], ['Von', 'Nach', 'Bemerkung']);
+    const wert = (v) => (v ? v : '');
+    return h('section', { class: 'druck-seite' },
+      h('h1', {}, 'Übungsfahrplan ' + b.name),
+      h('p', { class: 'druck-unter' }, [t.fenster, t.tage, (/\+QMCH/.test(t.datei || '') ? 'mit Mühlbach' : '')].filter(Boolean).join(' · ') + ' · ' + t.zeilen.length + ' Züge'),
+      h('table', {},
+        h('thead', {}, h('tr', {}, spalten.map((s) => h('th', {}, s)))),
+        h('tbody', {}, t.zeilen.map((z) => h('tr', {},
+          h('td', {}, wert(z.zug)), h('td', {}, wert(z.nr)), h('td', {}, wert(z.tage)),
+          durch ? h('td', {}, wert(z.durch)) : [h('td', {}, wert(z.an)), h('td', {}, wert(z.ab)), h('td', {}, wert(z.gleis))],
+          h('td', {}, wert(z.von)), h('td', {}, wert(z.nach)), h('td', {}, wert(z.bem)))))),
+      h('p', { class: 'druck-fuss' }, 'Eisenbahnbetriebsfeld Gotha, ' + b.name + '. Stand der Daten: ' + (daten.meta.stand || '') + '. Nur zur Übung, nicht für den Betrieb.'));
+  }));
+  document.body.append(blatt);
+  document.body.classList.add('druckt');
+  const aufraeumen = () => { blatt.remove(); document.body.classList.remove('druckt'); window.removeEventListener('afterprint', aufraeumen); };
+  window.addEventListener('afterprint', aufraeumen);
+  setTimeout(() => window.print(), 50);
 }
 
 /* ---------- Bildfahrplan: Betriebsstelle mit ihren Nachbarn ---------- */
@@ -1338,13 +1371,24 @@ function seiteBearbeiten() {
             } }), b.name))))))),
 
     aufklapp('fahrplan', 'ed-sektion', 'Übungsfahrpläne (' + daten.fahrplaene.length + ' Tabellen)',
+      h('p', { class: 'leise text' }, 'Jede Tabelle gehört zu einer Betriebsstelle. In der Ansicht „Datenblätter & Pläne“ gibt es dann den Knopf „Fahrplan drucken“ für die Schüler. Der Bildfahrplan entsteht automatisch aus den Tabellen.'),
       feld('Hinweis unter jeder Fahrplantabelle', daten.fahrplan, 'hinweis'),
+      h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: () => {
+        const t = { id: neueId('fp'), betriebsstelle: zustand.bst || daten.betriebsstellen[0].id, fenster: '', tage: '', datei: '', zeilen: [] };
+        daten.fahrplaene.push(t); offen.add('fp-' + t.id); neuZeichnen();
+      } }, 'Neue Fahrplantabelle')),
       daten.fahrplaene.map((t) => aufklapp('fp-' + t.id, 'ed-eintrag', (bstById(t.betriebsstelle)?.kuerzel || '?') + ': ' + t.fenster + (t.tage ? ' · ' + t.tage : '') + ' (' + t.zeilen.length + ' Züge)',
         feld('Betriebsstelle', t, 'betriebsstelle', 'select', bstOptionenAlle()),
         feld('Zeitfenster, z. B. 09–11 Uhr', t, 'fenster'),
         feld('Verkehrstage dieser Tabelle, z. B. Mo + Do', t, 'tage'),
         zeilen(t.zeilen, [{ key: 'zug', label: 'Zugart' }, { key: 'nr', label: 'Nr.' }, { key: 'tage', label: 'Tage' }, { key: 'an', label: 'An' }, { key: 'ab', label: 'Ab' }, { key: 'gleis', label: 'Gleis' }, { key: 'durch', label: 'Durchfahrt' }, { key: 'von', label: 'Von' }, { key: 'nach', label: 'Nach' }, { key: 'bem', label: 'Bemerkung' }],
           () => ({ zug: '', nr: '', tage: '', an: '', ab: '', gleis: '', durch: '', von: '', nach: '', bem: '' })),
+        h('div', { class: 'knopfreihe' },
+          h('button', { class: 'knopf', type: 'button', onclick: () => druckeFahrplaene(bstById(t.betriebsstelle) || daten.betriebsstellen[0], [t]) }, 'Vorschau und Druck'),
+          h('button', { class: 'knopf', type: 'button', onclick: () => {
+            const k = klon(t); k.id = neueId('fp'); k.fenster = (k.fenster || '') + ' (Kopie)'; k.datei = '';
+            daten.fahrplaene.splice(daten.fahrplaene.indexOf(t) + 1, 0, k); offen.add('fp-' + k.id); neuZeichnen();
+          } }, 'Tabelle kopieren')),
         loeschKnopf('Diese Fahrplantabelle löschen?', () => daten.fahrplaene.splice(daten.fahrplaene.indexOf(t), 1))))),
 
     aufklapp('anlage', 'ed-sektion', 'Über das Betriebsfeld',
@@ -1360,6 +1404,7 @@ function seiteBearbeiten() {
 
     daten.anlage.betriebsfeld ? betriebsfeldEditor(daten.anlage.betriebsfeld) : null,
 
+    kontenBereich(),
     lehrerVerwaltung());
 }
 
@@ -1384,45 +1429,114 @@ function betriebsfeldEditor(b) {
     h('h3', { style: 'margin-top:1rem' }, 'Grundlage'), zeilenFeld('Quellen', b, 'quellen'));
 }
 
-/* Admin: Konten anlegen, Passwort setzen, löschen; Verlauf; Sicherung */
+/* Eingabefenster (statt prompt): felder = [{ label, typ, wert }], Ergebnis = Liste der Eingaben oder null */
+function frage(titel, felder, okText, hinweis) {
+  return new Promise((fertig) => {
+    const eing = felder.map((f) => h('input', { type: f.typ || 'text', value: f.wert || '', autocomplete: f.typ === 'password' ? 'new-password' : 'off' }));
+    const dlg = h('dialog', { class: 'frage' });
+    const zu = (ergebnis) => { dlg.close(); dlg.remove(); fertig(ergebnis); };
+    dlg.append(h('form', { onsubmit: (e) => { e.preventDefault(); zu(eing.map((i) => i.value)); } },
+      h('h3', {}, titel),
+      hinweis ? h('p', { class: 'leise klein' }, hinweis) : null,
+      felder.map((f, i) => h('label', { class: 'feld' }, h('span', {}, f.label), eing[i])),
+      h('div', { class: 'knopfreihe' },
+        h('button', { class: 'knopf knopf-haupt', type: 'submit' }, okText || 'OK'),
+        h('button', { class: 'knopf', type: 'button', onclick: () => zu(null) }, 'Abbrechen'))));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); zu(null); });
+    document.body.append(dlg);
+    dlg.showModal();
+    eing[0].focus();
+  });
+}
+const rpc = (name, body) => dbFetch('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(body) }, true);
+async function passwortStimmt(pw) {
+  const r = await fetch(DB_URL + '/auth/v1/token?grant_type=password', { method: 'POST', signal: zeitgrenze(), headers: { apikey: DB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: emailAus(sitzung.name), password: pw }) });
+  return r.ok;
+}
+
+/* Konten: jeder Lehrer ändert Name und Passwort des eigenen Kontos, Admins verwalten alle */
+function kontenBereich() {
+  const box = h('div', { class: 'ed-lehrer' }, h('p', { class: 'leise' }, 'Wird geladen …'));
+  const fehler = (f) => alert('Das hat nicht geklappt: ' + f.message);
+  const zeichne = async () => {
+    let konten = [];
+    if (istAdmin()) {
+      try { konten = await dbFetch('/rest/v1/lehrer?select=name,rolle&order=name', null, true); }
+      catch (f) { box.replaceChildren(h('p', { class: 'leer' }, 'Die Konten konnten nicht geladen werden (' + f.message + ').')); return; }
+    }
+    const eigenName = async () => {
+      const e = await frage('Meinen Anmeldenamen ändern', [{ label: 'Neuer Name', wert: sitzung.name }], 'Speichern', 'Mit dem neuen Namen meldest du dich beim nächsten Mal an. Das Passwort bleibt.');
+      if (!e || !e[0].trim() || e[0].trim() === sitzung.name) return;
+      try { await rpc('eigenen_namen_setzen', { p_neu: e[0].trim() }); sitzung.name = e[0].trim(); speichereSitzung(); toast('Name geändert. Ab jetzt meldest du dich mit „' + sitzung.name + '“ an.'); render(); } catch (f) { fehler(f); }
+    };
+    const eigenPw = async () => {
+      const e = await frage('Mein Passwort ändern', [{ label: 'Aktuelles Passwort', typ: 'password' }, { label: 'Neues Passwort (mindestens 8 Zeichen)', typ: 'password' }, { label: 'Neues Passwort wiederholen', typ: 'password' }], 'Passwort ändern');
+      if (!e) return;
+      if (e[1] !== e[2]) { alert('Die beiden neuen Passwörter sind nicht gleich.'); return; }
+      if (e[1].length < 8) { alert('Das neue Passwort braucht mindestens 8 Zeichen.'); return; }
+      try {
+        if (!(await passwortStimmt(e[0]))) { alert('Das aktuelle Passwort stimmt nicht.'); return; }
+        await rpc('eigenes_passwort_setzen', { p_neu: e[1] }); toast('Dein Passwort ist geändert.');
+      } catch (f) { fehler(f); }
+    };
+    box.replaceChildren(
+      h('h3', {}, 'Mein Konto: ' + sitzung.name + (istAdmin() ? ' (Admin)' : '')),
+      h('div', { class: 'knopfreihe' },
+        h('button', { class: 'knopf', type: 'button', onclick: eigenPw }, 'Mein Passwort ändern'),
+        h('button', { class: 'knopf', type: 'button', onclick: eigenName }, 'Meinen Namen ändern')),
+      istAdmin() ? h('div', {},
+        h('h3', { style: 'margin-top:1.4rem' }, 'Alle Konten'),
+        h('p', { class: 'leise text' }, 'Admins verwalten die Konten und können jedes Passwort neu setzen. Fachlehrer ändern nur ihr eigenes Konto. Anmelden geht mit Name und Passwort.'),
+        h('ul', { class: 'ed-verlauf' }, konten.map((k) => h('li', {}, h('strong', {}, k.name), ' (' + (k.rolle === 'admin' ? 'Admin' : 'Fachlehrer') + ') ',
+          h('button', { class: 'knopf', type: 'button', onclick: async () => {
+            const e = await frage('Passwort für ' + k.name + ' setzen', [{ label: 'Neues Passwort (mindestens 8 Zeichen)', typ: 'text' }], 'Passwort setzen', 'Gib das neue Passwort der Person weiter. Sie kann es danach selbst ändern.');
+            if (!e) return;
+            if (e[0].length < 8) { alert('Das Passwort braucht mindestens 8 Zeichen.'); return; }
+            try { await rpc('passwort_setzen', { p_name: k.name, p_passwort: e[0] }); toast('Passwort für ' + k.name + ' gesetzt.'); } catch (f) { fehler(f); }
+          } }, 'Passwort setzen'), ' ',
+          h('button', { class: 'knopf', type: 'button', onclick: async () => {
+            const e = await frage('Konto umbenennen', [{ label: 'Neuer Name', wert: k.name }], 'Umbenennen');
+            if (!e || !e[0].trim() || e[0].trim() === k.name) return;
+            try { await rpc('lehrer_umbenennen', { p_alt: k.name, p_neu: e[0].trim() }); if (k.name === sitzung.name) { sitzung.name = e[0].trim(); speichereSitzung(); } toast('Umbenannt.'); zeichne(); } catch (f) { fehler(f); }
+          } }, 'Umbenennen'), ' ',
+          h('button', { class: 'knopf', type: 'button', onclick: async () => {
+            const neu = k.rolle === 'admin' ? 'fachlehrer' : 'admin';
+            if (!confirm(k.name + ' wird ' + (neu === 'admin' ? 'Admin' : 'Fachlehrer') + '. Fortfahren?')) return;
+            try { await rpc('rolle_setzen', { p_name: k.name, p_rolle: neu }); if (k.name === sitzung.name) { sitzung.rolle = neu; speichereSitzung(); location.reload(); return; } zeichne(); } catch (f) { fehler(f); }
+          } }, k.rolle === 'admin' ? 'Zum Fachlehrer machen' : 'Zum Admin machen'), ' ',
+          k.name === sitzung.name ? null : h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: async () => {
+            if (!confirm(k.name + ' löschen? Das Konto kann sich danach nicht mehr anmelden.')) return;
+            try { await rpc('lehrer_loeschen', { p_name: k.name }); zeichne(); } catch (f) { fehler(f); }
+          } }, 'Löschen')))),
+        neuesKonto(zeichne, fehler)) : null);
+  };
+  zeichne();
+  return aufklapp('konten', 'ed-sektion', istAdmin() ? 'Konten und Passwörter' : 'Mein Konto', box);
+}
+
+/* Verlauf und Sicherung */
 function lehrerVerwaltung() {
   const box = h('div', { class: 'ed-lehrer' }, h('p', { class: 'leise' }, 'Wird geladen …'));
   const fehler = (f) => alert('Das hat nicht geklappt: ' + f.message);
   const zeichne = async () => {
-    let verlauf = [], konten = [];
-    try {
-      verlauf = await dbFetch('/rest/v1/verlauf?select=version,geaendert,geaendert_von&order=version.desc&limit=15', null, true);
-      if (istAdmin()) konten = await dbFetch('/rest/v1/lehrer?select=name,rolle&order=name', null, true);
-    } catch (f) { box.replaceChildren(h('p', { class: 'leer' }, 'Verlauf und Konten konnten nicht geladen werden (' + f.message + ').')); return; }
+    let verlauf = [];
+    try { verlauf = await dbFetch('/rest/v1/verlauf?select=version,geaendert,geaendert_von&order=version.desc&limit=15', null, true); }
+    catch (f) { box.replaceChildren(h('p', { class: 'leer' }, 'Der Verlauf konnte nicht geladen werden (' + f.message + ').')); return; }
     box.replaceChildren(
       h('h3', {}, 'Frühere Versionen'),
       verlauf.length ? h('ul', { class: 'ed-verlauf' }, verlauf.map((v) => h('li', {},
         'Version ' + v.version + ', ' + datumDe(v.geaendert) + (v.geaendert_von ? ', ' + v.geaendert_von : '') + ' ',
         h('button', { class: 'knopf', type: 'button', onclick: async () => {
           if (!confirm('Version ' + v.version + ' wiederherstellen? Der aktuelle Stand bleibt im Verlauf erhalten.')) return;
-          try { await dbFetch('/rest/v1/rpc/wiederherstellen', { method: 'POST', body: JSON.stringify({ p_version: v.version }) }, true); location.reload(); } catch (f) { fehler(f); }
+          try { await rpc('wiederherstellen', { p_version: v.version }); location.reload(); } catch (f) { fehler(f); }
         } }, 'Wiederherstellen')))) : h('p', { class: 'leise klein' }, 'Noch keine früheren Versionen.'),
       h('div', { class: 'knopfreihe' },
         h('button', { class: 'knopf', type: 'button', onclick: exportiere }, 'Sicherung herunterladen (daten.json)'),
         istAdmin() ? h('button', { class: 'knopf', type: 'button', onclick: importiere }, 'Sicherung einlesen (als Entwurf)') : null,
-        istAdmin() ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: dbAusDatei }, 'Alles auf die mitgelieferte daten.json zurücksetzen') : null),
-      istAdmin() ? h('div', {},
-        h('h3', { style: 'margin-top:1.4rem' }, 'Konten'),
-        h('p', { class: 'leise text' }, 'Admins verwalten die Konten, Fachlehrer ändern Inhalte. Anmelden geht mit Name und Passwort (mindestens 8 Zeichen).'),
-        h('ul', { class: 'ed-verlauf' }, konten.map((k) => h('li', {}, k.name + ' (' + (k.rolle === 'admin' ? 'Admin' : 'Fachlehrer') + ') ',
-          h('button', { class: 'knopf', type: 'button', onclick: async () => {
-            const pw = prompt('Neues Passwort für ' + k.name + ' (mindestens 8 Zeichen):');
-            if (!pw) return;
-            try { await dbFetch('/rest/v1/rpc/passwort_setzen', { method: 'POST', body: JSON.stringify({ p_name: k.name, p_passwort: pw }) }, true); toast('Passwort für ' + k.name + ' geändert.'); } catch (f) { fehler(f); }
-          } }, 'Passwort ändern'), ' ',
-          k.name === sitzung.name ? null : h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: async () => {
-            if (!confirm(k.name + ' löschen? Das Konto kann sich danach nicht mehr anmelden.')) return;
-            try { await dbFetch('/rest/v1/rpc/lehrer_loeschen', { method: 'POST', body: JSON.stringify({ p_name: k.name }) }, true); zeichne(); } catch (f) { fehler(f); }
-          } }, 'Löschen')))),
-        neuesKonto(zeichne, fehler)) : null);
+        istAdmin() ? h('button', { class: 'knopf knopf-gefahr', type: 'button', onclick: dbAusDatei }, 'Alles auf die mitgelieferte daten.json zurücksetzen') : null));
   };
   zeichne();
-  return aufklapp('lehrer', 'ed-sektion', istAdmin() ? 'Versionen, Sicherung und Konten' : 'Versionen und Sicherung', box);
+  return aufklapp('lehrer', 'ed-sektion', 'Versionen und Sicherung', box);
 }
 function neuesKonto(neuZeichne, fehler) {
   const name = h('input', { type: 'text', autocomplete: 'off' });
