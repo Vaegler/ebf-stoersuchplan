@@ -299,7 +299,6 @@ function seiteRaum() {
         daten.anlage.betriebsfeld ? h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeBetriebsfeld }, 'Geschichte und Funktionsweise lesen')) : null),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Räume'), raumGitter()),
       uebersichtsplanAbschnitt(),
-      streckenbandUebersicht(),
       h('section', { class: 'abschnitt' }, h('h2', {}, 'Bildfahrplan'),
         h('p', { class: 'text' }, 'Zeit und Weg in einem Diagramm, für alle Betriebsstellen eines Rings. Grundlage sind die Übungsfahrpläne und der Mittellastfahrplan.'),
         h('div', { class: 'knopfreihe' }, h('button', { class: 'knopf knopf-haupt', type: 'button', onclick: zeigeGesamt }, 'Bildfahrplan Gesamtstrecke'))),
@@ -396,7 +395,11 @@ function datenblattZeilen(b) {
 }
 
 /* Bild mit Unterschrift, Antippen öffnet es groß */
+/* Die Lagepläne liegen zusätzlich als Vektorgrafik (SVG) vor: beim Hineinzoomen bleibt alles scharf. */
+const PLAN_SVG = ['adorf', 'bk-gruen', 'bk-heide', 'carolafels', 'hoersel', 'langmoor', 'muehlbach', 'neben', 'schoenhausen', 'tessin'];
 function bildFigur(src, alt, text) {
+  const m = /^plaene\/([a-z-]+)\.png$/.exec(src || '');
+  if (m && PLAN_SVG.includes(m[1])) src = 'plaene/' + m[1] + '.svg';
   return h('figure', { class: 'gleisplan', style: 'margin:0' },
     h('a', { href: src, target: '_blank', rel: 'noopener' }, h('img', { src, alt, loading: 'lazy' })),
     h('figcaption', { class: 'leise klein' }, text || 'Antippen zum Vergrößern.'));
@@ -460,21 +463,11 @@ function streckenbuchBlock(b) {
     s.offen ? h('p', { class: 'klein', style: 'margin:.8rem' }, h('strong', {}, 'Noch offen: '), s.offen) : null);
 }
 
-/* Streckenband einer Betriebsstelle: Kilometerplan mit Signalen, Weichen, Bahnsteigen, Sizu und Fazu (streckenband.js) */
-function streckenbandBlock(b) {
-  const z = window.Streckenband && Streckenband.detail(b.id);
-  if (!z) return h('div', {}, h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Streckenband'), leer('Für ' + b.name + ' liegen im Streckenband keine einzelnen Kilometerangaben vor.', false));
-  const gl = Streckenband.hatGleis(b.id) ? Streckenband.gleisansicht(b.id) : null;
-  if (!gl) return h('div', {}, h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Streckenband'), z);
-  return h('div', {}, h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Gleisansicht mit Weichen, Signalen und Kilometern'), gl,
-    h('h3', { style: 'margin:1.1rem 0 .3rem' }, 'Streckenband (Kilometerplan)'), z);
-}
-function streckenbandUebersicht() {
-  if (!window.Streckenband) return null;
-  return h('section', { class: 'abschnitt' }, h('h2', {}, 'Streckenband Hauptring'),
-    h('p', { class: 'text' }, 'Der ganze Hauptring auf einer Linie: Betriebsstellen mit Kilometer, darüber und darunter die Signale beider Richtungen, dazu Streckenblock und Haltepunkte. Die Einzelheiten je Betriebsstelle stehen unter „Datenblätter & Pläne“.'),
-    Streckenband.uebersicht());
-}
+/* Kilometer der Betriebsstellen im Hauptring, aus dem Kopf des Mittellastfahrplans 2012 (Hörsel dort falsch beschriftet, richtig 33,400).
+   Adorf steht am Ringende bei km 51,100. Der Bildfahrplan zeigt sie über den Spalten und stellt die Spalten im Abstand der Kilometer. */
+const BF_KM = { adorf: 0, tessin: 10.2, schoenhausen: 20, langmoor: 24.2, hoersel: 33.4 };
+function bfKmWert(id, i, n) { return BF_KM[id] === undefined ? null : (id === 'adorf' && i === n - 1 ? 51.1 : BF_KM[id]); }
+function bfKmText(id) { return BF_KM[id] === undefined ? null : BF_KM[id].toFixed(3).replace('.', ','); }
 function seiteUnterlagen() {
   const raum = raumById(zustand.raum);
   const bsts = (raum ? raum.betriebsstellen : daten.betriebsstellen.map((b) => b.id)).map(bstById).filter(Boolean);
@@ -487,7 +480,6 @@ function seiteUnterlagen() {
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Datenblatt'),
       h('div', { class: 'tab-wrap' }, h('table', { class: 'datenblatt' }, h('tbody', {}, datenblattZeilen(b).map((z) => h('tr', {}, h('th', { scope: 'row' }, z.feld), h('td', {}, z.wert)))))),
       h('p', { class: 'leise klein' }, 'Weichen, Signale und Gleise kommen aus den Elementen der App. Längen und Kilometer stehen so in den Unterlagen (Streckenband, Signalübersicht, Laborkonzeption 1995, bei Hörsel auch Streckenbuch, Signaltabelle und Verschlussplan). Gemessen wurde nichts.'),
-      streckenbandBlock(b),
       h('h3', { style: 'margin:.8rem 0 .3rem' }, 'Gleisplan'),
       b.gleisplan
         ? bildFigur(b.gleisplan, 'Gleisplan ' + b.name)
@@ -754,7 +746,7 @@ function bfZeichnung(d, info) {
   const kopf = svg('svg', { width: breite, height: KOPF, viewBox: '0 0 ' + breite + ' ' + KOPF, class: 'bf-svg', 'aria-hidden': 'true' });
   spalten.forEach((s, i) => {
     if (i === mitte) kopf.append(svg('rect', { x: cx(i) - SP / 2 + 6, y: 6, width: SP - 12, height: 28, class: 'bf-kopf-mitte' }));
-    let km = window.Streckenband && Streckenband.kmHauptring(s);
+    let km = bfKmText(s);
     if (km && s === 'adorf' && i > 0 && spalten[0] === 'adorf' && i === spalten.length - 1) km = '51,100'; // Ringende, wie im Mittellastfahrplan
     kopf.append(svg('text', { x: cx(i), y: km ? 20 : 25, 'text-anchor': 'middle', class: i === mitte ? 'bf-kopf bf-kopf-an' : 'bf-kopf' }, name(s)));
     if (km) kopf.append(svg('text', { x: cx(i), y: 32, 'text-anchor': 'middle', class: i === mitte ? 'bf-kopf-km bf-kopf-km-an' : 'bf-kopf-km' }, 'km ' + km));
@@ -1052,7 +1044,7 @@ function bildfahrplanGesamt(ring, quelle, fenster, info) {
       halte.push({ r, c: i, t: ev.t, bis: ev.bis });
     }
   });
-  const kmPos = cols.every((c, i) => window.Streckenband && Streckenband.kmWert(c, i, n) !== null) ? cols.map((c, i) => Streckenband.kmWert(c, i, n)) : null;
+  const kmPos = cols.every((c, i) => bfKmWert(c, i, n) !== null) ? cols.map((c, i) => bfKmWert(c, i, n)) : null;
   const z = bfZeichnung({ spalten: cols, mitte: null, tA, tE, SP: 132, kmPos, titel: 'Bildfahrplan ' + ring.name + ', ' + fenster + (bfTag == null ? '' : ', ' + BF_TAGE_LANG[bfTag]), segs, stubs, halte }, info);
   const fehlen = [...new Set(cols)].filter((s) => !rows[s].length).map((s) => (bstById(s) ? bstById(s).name.replace(/^\S+\s+/, '') : s));
   return { wrap: z.wrap, verbunden: segs.length, offen: stubs.length, fehlen };
